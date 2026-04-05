@@ -1,11 +1,11 @@
 #!usr/bin/env python
 __author__    = "Westwood Robotics Corporation"
 __email__     = "info@westwoodrobotics.io"
-__copyright__ = "Copyright 2025 Westwood Robotics Corporation"
+__copyright__ = "Copyright 2026 Westwood Robotics Corporation"
 __date__      = "November 7, 2024"
 __update__    = "August 25, 2025"
 __project__   = "AOS"
-__version__   = "0.1.0"
+__version__   = "0.2.4"
 __status__    = "Production"
 
 '''
@@ -275,9 +275,9 @@ T_bj_arm_l = np.array([[-1.,  0.,  0.,  0.,  0.,  0.,  0.],
 T_bj_head = np.array([[+1.,  0.],
                       [ 0., -1.]])
 
-T_dj_hand_r = np.diag([-1., -1., 1., 1., 1., 1., 1.])
+T_dj_hand_r = np.diag([-1., -1., +1., +1., +1., +1., -1.])
 
-T_dj_hand_l = np.diag([-1., -1., 1., 1., 1., 1., 1.])
+T_dj_hand_l = np.diag([-1., -1., +1., +1., +1., +1., -1.])
 
 # joint2motor
 T_jb_leg_r  = np.linalg.inv(T_bj_leg_r)
@@ -322,8 +322,8 @@ T_it_arm_l = np.diag([BEAR[BEAR_TORQUE_CONSTANT][BEAR_SHOULDER_PITCH_L],
 T_it_head = np.diag([BEAR[BEAR_TORQUE_CONSTANT][BEAR_HEAD_YAW],
                      BEAR[BEAR_TORQUE_CONSTANT][BEAR_HEAD_PITCH]])
 
-T_it_hand_r = np.diag([-1., -1., 1., 1., 1., 1., 1.])
-T_it_hand_l = np.diag([-1., -1., 1., 1., 1., 1., 1.])
+T_it_hand_r = np.diag([+1., +1., +1., +1., +1., +1., +1.])
+T_it_hand_l = np.diag([+1., +1., +1., +1., +1., +1., +1.])
 
 # torque2iq
 T_ti_leg_r  = np.linalg.inv(T_it_leg_r)

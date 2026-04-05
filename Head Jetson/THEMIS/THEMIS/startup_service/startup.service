@@ -1,0 +1,14 @@
+[Unit]
+Description=Startup Setup After Login
+After=graphical-session.target pipewire.service pipewire-pulse.service pulseaudio.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=exec
+ExecStart=/home/nvidia/THEMIS/THEMIS/Action_with_Audio_LCM/Startup/startup_setup.sh
+WorkingDirectory=/home/nvidia
+RemainAfterExit=True
+
+[Install]
+WantedBy=default.target
+

@@ -1,0 +1,5 @@
+Hello everyone, and welcome! I'm THEMIS, the full-size humanoid from Westwood Robotics. As you see, I move with both stability and agility thanks to my 40 degrees of freedom and dedicated control software. I have six degrees of freedom in each arm and leg, all driven by our proprietary BEAR series actuators with dedicated force control.
+
+My end-effectors are interchangeable, but today I'm wearing my favorite. Each of these hands packs seven degrees of freedom and optional touch sensors for delicate tasks. I "see" through multiple stereo cameras and "think" with over 300 TOPS of AI power, so I can plan my footsteps, navigate busy environments, recognize objects, and interact with them safely.
+
+Whether you're advancing your research or automating your workflows, I'm here to help. Let's chat about how we can accelerate your success together!

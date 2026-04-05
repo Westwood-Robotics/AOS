@@ -1,0 +1,19 @@
+[Unit]
+Description=Node.js aggregator service for AOS API (node-ros)
+After=network-online.target
+
+[Service]
+User=themis
+WorkingDirectory=/home/themis/THEMIS/THEMIS/Beta/server/node-ros
+ExecStartPre=/bin/sleep 10
+ExecStart=/home/themis/THEMIS/THEMIS/Beta/bash/aggregator_start.sh
+
+Restart=always
+RestartSec=5
+KillMode=control-group
+Environment=DISPLAY=:0
+Environment=XDG_RUNTIME_DIR=/run/user/1000
+
+[Install]
+WantedBy=multi-user.target
+

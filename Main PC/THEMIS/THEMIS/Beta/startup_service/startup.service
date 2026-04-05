@@ -1,0 +1,13 @@
+[Unit]
+Description=THEMIS Startup Setup
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=themis
+WorkingDirectory=/home/themis
+ExecStart=/home/themis/THEMIS/THEMIS/Beta/scripts/startup.sh
+RemainAfterExit=True
+
+[Install]
+WantedBy=multi-user.target

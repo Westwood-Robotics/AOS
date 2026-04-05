@@ -1,0 +1,13 @@
+[Unit]
+Description=detection strating 	
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=nvidia
+WorkingDirectory=/home/nvidia/THEMIS/THEMIS
+ExecStart=/home/nvidia/THEMIS/THEMIS/ros2_detection/src/run_object_detection.sh
+RemainAfterExit=True
+
+[Install]
+WantedBy=multi-user.target  

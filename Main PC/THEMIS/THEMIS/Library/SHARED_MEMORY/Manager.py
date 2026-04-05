@@ -1,11 +1,11 @@
 #!usr/bin/env python
 __author__    = "Westwood Robotics Corporation"
 __email__     = "info@westwoodrobotics.io"
-__copyright__ = "Copyright 2025 Westwood Robotics Corporation"
+__copyright__ = "Copyright 2026 Westwood Robotics Corporation"
 __date__      = "September 12, 2023"
-__update__    = "August 25, 2025"
+__update__    = "September 11, 2025"
 __project__   = "AOS"
-__version__   = "0.1.0"
+__version__   = "0.2.4"
 __status__    = "Production"
 
 '''
@@ -105,7 +105,8 @@ class SharedMemoryManager(object):
         if opt == 'remain':
             for idx in range(len(self.blocks)):
                 if self.blocks[idx]['name'] in val:
-                    self.blocks[idx]['data'] = val[self.blocks[idx]['name']]
+                    # self.blocks[idx]['data'] = val[self.blocks[idx]['name']]
+                    self.blocks[idx]['data'] = np.array(val[self.blocks[idx]['name']])
             self.update_segment()
             with self.mem_lock:
                 self.mem_addr.seek(0)
@@ -116,7 +117,8 @@ class SharedMemoryManager(object):
                 mem_seg = np.ndarray(shape=(self.mem_size//self.mem_data.itemsize, 1), buffer=self.mem_addr)
                 for idx in range(len(self.blocks)):
                     if self.blocks[idx]['name'] in val:
-                        self.blocks[idx]['data'] = val[self.blocks[idx]['name']]
+                        # self.blocks[idx]['data'] = val[self.blocks[idx]['name']]
+                        self.blocks[idx]['data'] = np.array(val[self.blocks[idx]['name']])
                     else:
                         idx0 = self.blocks[idx]['midx'] // self.blocks[idx]['data'].itemsize
                         idx1 = self.blocks[idx]['size'] // self.blocks[idx]['data'].itemsize + idx0
@@ -126,7 +128,8 @@ class SharedMemoryManager(object):
         elif opt == 'default':
             for idx in range(len(self.blocks)):
                 if self.blocks[idx]['name'] in val:
-                    self.blocks[idx]['data'] = val[self.blocks[idx]['name']]
+                    # self.blocks[idx]['data'] = val[self.blocks[idx]['name']]
+                    self.blocks[idx]['data'] = np.array(val[self.blocks[idx]['name']])
                 else:
                     self.blocks[idx]['data'] = self.blocks[idx]['default']
             self.update_segment()
@@ -147,6 +150,7 @@ class SharedMemoryManager(object):
             idx0 = self.blocks[idx]['midx'] // self.blocks[idx]['data'].itemsize
             idx1 = self.blocks[idx]['size'] // self.blocks[idx]['data'].itemsize + idx0
             self.blocks[idx]['data'] = mem_seg[idx0:idx1].reshape(self.blocks[idx]['shape'])
-            data[self.blocks[idx]['name']] = np.array(self.blocks[idx]['data'])
+            # data[self.blocks[idx]['name']] = self.blocks[idx]['data']          # this is a pointer     (data can change without get()!!!)
+            data[self.blocks[idx]['name']] = np.array(self.blocks[idx]['data'])  # this is a copied data (data will not change unless get() again!!!)
 
         return data

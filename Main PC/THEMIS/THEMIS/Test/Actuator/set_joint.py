@@ -1,11 +1,11 @@
 #!usr/bin/env python
 __author__    = "Westwood Robotics Corporation"
 __email__     = "info@westwoodrobotics.io"
-__copyright__ = "Copyright 2025 Westwood Robotics Corporation"
+__copyright__ = "Copyright 2026 Westwood Robotics Corporation"
 __date__      = "September 12, 2023"
 __update__    = "August 25, 2025"
 __project__   = "AOS"
-__version__   = "0.1.0"
+__version__   = "0.2.4"
 __status__    = "Production"
 
 '''
@@ -18,6 +18,7 @@ import Setting.robot_data as RDS
 from collections import defaultdict
 from Setting.Macros.bear_macros import *
 from Setting.Macros.model_macros import *
+from Play.Manipulation.manipulation_macros import *
 
 
 def move_to_goal_joint_positions(robot, npt, dt,
@@ -121,8 +122,8 @@ def move_to_goal_joint_positions(robot, npt, dt,
         for joint_id in joint_id_list:
             robot.goal_joint_position[joint_id] = traj_list[joint_id][tdx]
         robot.set_joint_positions(chains=chain_id_list)
-        time.sleep(dt)
-        # robot.delay_time(dt)
+        # time.sleep(dt)
+        robot.delay_time(dt)
 
 
 if __name__ == '__main__':
@@ -167,12 +168,15 @@ if __name__ == '__main__':
     if confirm != 'y':
         exit()
     
+    # move_to_goal_joint_positions(Themis, Ns, Td,
+    #                             #  right_leg_goal_positions = np.array([lr1, lr2, lr3, lr4, lr5, lr6]),
+    #                             #  left_leg_goal_positions  = np.array([ll1, ll2, ll3, ll4, ll5, ll6]),
+    #                              right_hand_goal_positions=np.array([-0.5, +0.5, -0.5, +0.5, -0.5, +0.5, -0.5]),
+    #                              left_hand_goal_positions =np.array([-0.5, +0.5, -0.5, +0.5, -0.5, +0.5, -0.5]))
+
+    # time.sleep(1)
+
+    # Themis.disable_dxls(chains=HAND_CHAIN_LIST)
+
     move_to_goal_joint_positions(Themis, Ns, Td,
-                                #  right_leg_goal_positions = np.array([lr1, lr2, lr3, lr4, lr5, lr6]),
-                                #  left_leg_goal_positions  = np.array([ll1, ll2, ll3, ll4, ll5, ll6]),
-                                 right_hand_goal_positions= np.array([-0.5, +0.5, -0.5, +0.5, -0.5, +0.5, -0.5]),
-                                 left_hand_goal_positions = np.array([-0.5, +0.5, -0.5, +0.5, -0.5, +0.5, -0.5]))
-
-    time.sleep(1)
-
-    Themis.disable_dxls(chains=HAND_CHAIN_LIST)
+                                 left_hand_goal_positions=NOMINAL_HAND_POSE[IDLE][LEFT])

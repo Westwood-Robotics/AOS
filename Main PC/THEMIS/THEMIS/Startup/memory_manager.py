@@ -1,11 +1,11 @@
 #!usr/bin/env python
 __author__    = "Westwood Robotics Corporation"
 __email__     = "info@westwoodrobotics.io"
-__copyright__ = "Copyright 2025 Westwood Robotics Corporation"
+__copyright__ = "Copyright 2026 Westwood Robotics Corporation"
 __date__      = "November 5, 2023"
 __update__    = "August 25, 2025"
 __project__   = "AOS"
-__version__   = "0.1.0"
+__version__   = "0.2.4"
 __status__    = "Production"
 
 '''
@@ -30,9 +30,11 @@ THREAD_STATE.add_block(name='dxl_right_hand', data=np.zeros(1))
 THREAD_STATE.add_block(name='dxl_left_hand',  data=np.zeros(1))
 THREAD_STATE.add_block(name='sense',          data=np.zeros(1))
 THREAD_STATE.add_block(name='estimation',     data=np.zeros(1))
-THREAD_STATE.add_block(name='low_level',      data=np.zeros(1))
-THREAD_STATE.add_block(name='high_level',     data=np.zeros(1))
-THREAD_STATE.add_block(name='top_level',      data=np.zeros(1))
+THREAD_STATE.add_block(name='control',        data=np.zeros(1))
+THREAD_STATE.add_block(name='locomotion',     data=np.zeros(1))
+THREAD_STATE.add_block(name='manipulation',   data=np.zeros(1))
+THREAD_STATE.add_block(name='command',        data=np.zeros(1))
+THREAD_STATE.add_block(name='posture',        data=np.zeros(1))
 THREAD_STATE.add_block(name='battery',        data=np.zeros(1))
 THREAD_STATE.add_block(name='auxiliary',      data=np.zeros(1))
 
@@ -50,9 +52,11 @@ THREAD_COMMAND.add_block(name='dxl_right_hand', data=np.zeros(1))
 THREAD_COMMAND.add_block(name='dxl_left_hand',  data=np.zeros(1))
 THREAD_COMMAND.add_block(name='sense',          data=np.zeros(1))
 THREAD_COMMAND.add_block(name='estimation',     data=np.zeros(1))
-THREAD_COMMAND.add_block(name='low_level',      data=np.zeros(1))
-THREAD_COMMAND.add_block(name='high_level',     data=np.zeros(1))
-THREAD_COMMAND.add_block(name='top_level',      data=np.zeros(1))
+THREAD_COMMAND.add_block(name='control',        data=np.zeros(1))
+THREAD_COMMAND.add_block(name='locomotion',     data=np.zeros(1))
+THREAD_COMMAND.add_block(name='manipulation',   data=np.zeros(1))
+THREAD_COMMAND.add_block(name='command',        data=np.zeros(1))
+THREAD_COMMAND.add_block(name='posture',        data=np.zeros(1))
 THREAD_COMMAND.add_block(name='battery',        data=np.zeros(1))
 THREAD_COMMAND.add_block(name='auxiliary',      data=np.zeros(1))
 
@@ -70,7 +74,9 @@ SENSE_STATE.add_block(name='timestamp', data=np.zeros(1))
 
 SENSE_STATE.add_block(name='imu_acceleration',    data=np.zeros(3))
 SENSE_STATE.add_block(name='imu_angular_rate',    data=np.zeros(3))
+SENSE_STATE.add_block(name='imu_euler_angles',    data=np.zeros(3))
 SENSE_STATE.add_block(name='imu_rotation_matrix', data=np.eye(3))
+SENSE_STATE.add_block(name='foot_contact_state',  data=np.zeros((2, 3)))
 
 
 # Battery State
@@ -122,18 +128,32 @@ GAMEPAD_STATE.add_block(name='RY',  data=np.zeros(1))
 GAMEPAD_STATE.add_block(name='LSZ', data=np.zeros(1))
 GAMEPAD_STATE.add_block(name='RSZ', data=np.zeros(1))
 
+GAMEPAD_STATE.add_block(name='STAND', data=np.zeros(1))
+GAMEPAD_STATE.add_block(name='WALK',  data=np.zeros(1))
+GAMEPAD_STATE.add_block(name='NAVIGATION',   data=np.zeros(1))
+GAMEPAD_STATE.add_block(name='MANIPULATION', data=np.zeros(1))
+
 GAMEPAD_STATE.add_block(name='connection', data=np.zeros(1))
 
+
+# Right Leg BEAR State
+RIGHT_LEG_BEAR_STATE = shared_memory_manager.SharedMemoryManager(robot_name='THEMIS', seg_name='RIGHT_LEG_BEAR_STATE', init=False)
+RIGHT_LEG_BEAR_STATE.add_block(name='timestamp', data=np.zeros(1))
+
+RIGHT_LEG_BEAR_STATE.add_block(name='bear_positions',    data=np.zeros(6))
+RIGHT_LEG_BEAR_STATE.add_block(name='bear_velocities',   data=np.zeros(6))
+RIGHT_LEG_BEAR_STATE.add_block(name='bear_currents',     data=np.zeros(6))
+RIGHT_LEG_BEAR_STATE.add_block(name='bear_temperatures', data=np.zeros(6))
+RIGHT_LEG_BEAR_STATE.add_block(name='bear_voltages',     data=np.zeros(6))
+RIGHT_LEG_BEAR_STATE.add_block(name='bear_errors',       data=np.zeros(6))
 
 # Right Leg Joint State
 RIGHT_LEG_JOINT_STATE = shared_memory_manager.SharedMemoryManager(robot_name='THEMIS', seg_name='RIGHT_LEG_JOINT_STATE', init=False)
 RIGHT_LEG_JOINT_STATE.add_block(name='timestamp', data=np.zeros(1))
 
-RIGHT_LEG_JOINT_STATE.add_block(name='joint_positions',   data=np.zeros(6))
-RIGHT_LEG_JOINT_STATE.add_block(name='joint_velocities',  data=np.zeros(6))
-RIGHT_LEG_JOINT_STATE.add_block(name='joint_torques',     data=np.zeros(6))
-RIGHT_LEG_JOINT_STATE.add_block(name='bear_temperatures', data=np.zeros(6))
-RIGHT_LEG_JOINT_STATE.add_block(name='bear_voltages',     data=np.zeros(6))
+RIGHT_LEG_JOINT_STATE.add_block(name='joint_positions',  data=np.zeros(6))
+RIGHT_LEG_JOINT_STATE.add_block(name='joint_velocities', data=np.zeros(6))
+RIGHT_LEG_JOINT_STATE.add_block(name='joint_torques',    data=np.zeros(6))
 
 # Right Leg Joint Command
 RIGHT_LEG_JOINT_COMMAND = shared_memory_manager.SharedMemoryManager(robot_name='THEMIS', seg_name='RIGHT_LEG_JOINT_COMMAND', init=False)
@@ -148,15 +168,24 @@ RIGHT_LEG_JOINT_COMMAND.add_block(name='bear_proportional_gains', data=np.zeros(
 RIGHT_LEG_JOINT_COMMAND.add_block(name='bear_derivative_gains',   data=np.zeros(6))
 
 
+# Left Leg BEAR State
+LEFT_LEG_BEAR_STATE = shared_memory_manager.SharedMemoryManager(robot_name='THEMIS', seg_name='LEFT_LEG_BEAR_STATE', init=False)
+LEFT_LEG_BEAR_STATE.add_block(name='timestamp', data=np.zeros(1))
+
+LEFT_LEG_BEAR_STATE.add_block(name='bear_positions',    data=np.zeros(6))
+LEFT_LEG_BEAR_STATE.add_block(name='bear_velocities',   data=np.zeros(6))
+LEFT_LEG_BEAR_STATE.add_block(name='bear_currents',     data=np.zeros(6))
+LEFT_LEG_BEAR_STATE.add_block(name='bear_temperatures', data=np.zeros(6))
+LEFT_LEG_BEAR_STATE.add_block(name='bear_voltages',     data=np.zeros(6))
+LEFT_LEG_BEAR_STATE.add_block(name='bear_errors',       data=np.zeros(6))
+
 # Left Leg Joint State
 LEFT_LEG_JOINT_STATE = shared_memory_manager.SharedMemoryManager(robot_name='THEMIS', seg_name='LEFT_LEG_JOINT_STATE', init=False)
 LEFT_LEG_JOINT_STATE.add_block(name='timestamp', data=np.zeros(1))
 
-LEFT_LEG_JOINT_STATE.add_block(name='joint_positions',   data=np.zeros(6))
-LEFT_LEG_JOINT_STATE.add_block(name='joint_velocities',  data=np.zeros(6))
-LEFT_LEG_JOINT_STATE.add_block(name='joint_torques',     data=np.zeros(6))
-LEFT_LEG_JOINT_STATE.add_block(name='bear_temperatures', data=np.zeros(6))
-LEFT_LEG_JOINT_STATE.add_block(name='bear_voltages',     data=np.zeros(6))
+LEFT_LEG_JOINT_STATE.add_block(name='joint_positions',  data=np.zeros(6))
+LEFT_LEG_JOINT_STATE.add_block(name='joint_velocities', data=np.zeros(6))
+LEFT_LEG_JOINT_STATE.add_block(name='joint_torques',    data=np.zeros(6))
 
 # Left Leg Joint Command
 LEFT_LEG_JOINT_COMMAND = shared_memory_manager.SharedMemoryManager(robot_name='THEMIS', seg_name='LEFT_LEG_JOINT_COMMAND', init=False)
@@ -171,15 +200,24 @@ LEFT_LEG_JOINT_COMMAND.add_block(name='bear_proportional_gains', data=np.zeros(6
 LEFT_LEG_JOINT_COMMAND.add_block(name='bear_derivative_gains',   data=np.zeros(6))
 
 
+# Right Arm BEAR State
+RIGHT_ARM_BEAR_STATE = shared_memory_manager.SharedMemoryManager(robot_name='THEMIS', seg_name='RIGHT_ARM_BEAR_STATE', init=False)
+RIGHT_ARM_BEAR_STATE.add_block(name='timestamp', data=np.zeros(1))
+
+RIGHT_ARM_BEAR_STATE.add_block(name='bear_positions',    data=np.zeros(7))
+RIGHT_ARM_BEAR_STATE.add_block(name='bear_velocities',   data=np.zeros(7))
+RIGHT_ARM_BEAR_STATE.add_block(name='bear_currents',     data=np.zeros(7))
+RIGHT_ARM_BEAR_STATE.add_block(name='bear_temperatures', data=np.zeros(7))
+RIGHT_ARM_BEAR_STATE.add_block(name='bear_voltages',     data=np.zeros(7))
+RIGHT_ARM_BEAR_STATE.add_block(name='bear_errors',       data=np.zeros(7))
+
 # Right Arm Joint State
 RIGHT_ARM_JOINT_STATE = shared_memory_manager.SharedMemoryManager(robot_name='THEMIS', seg_name='RIGHT_ARM_JOINT_STATE', init=False)
 RIGHT_ARM_JOINT_STATE.add_block(name='timestamp', data=np.zeros(1))
 
-RIGHT_ARM_JOINT_STATE.add_block(name='joint_positions',   data=np.zeros(7))
-RIGHT_ARM_JOINT_STATE.add_block(name='joint_velocities',  data=np.zeros(7))
-RIGHT_ARM_JOINT_STATE.add_block(name='joint_torques',     data=np.zeros(7))
-RIGHT_ARM_JOINT_STATE.add_block(name='bear_temperatures', data=np.zeros(7))
-RIGHT_ARM_JOINT_STATE.add_block(name='bear_voltages',     data=np.zeros(7))
+RIGHT_ARM_JOINT_STATE.add_block(name='joint_positions',  data=np.array([0., +1.4, 0., 0., 0., 0., 0.]))
+RIGHT_ARM_JOINT_STATE.add_block(name='joint_velocities', data=np.zeros(7))
+RIGHT_ARM_JOINT_STATE.add_block(name='joint_torques',    data=np.zeros(7))
 
 # Right Arm Joint Command
 RIGHT_ARM_JOINT_COMMAND = shared_memory_manager.SharedMemoryManager(robot_name='THEMIS', seg_name='RIGHT_ARM_JOINT_COMMAND', init=False)
@@ -194,15 +232,24 @@ RIGHT_ARM_JOINT_COMMAND.add_block(name='bear_proportional_gains', data=np.zeros(
 RIGHT_ARM_JOINT_COMMAND.add_block(name='bear_derivative_gains',   data=np.zeros(7))
 
 
+# Left Arm BEAR State
+LEFT_ARM_BEAR_STATE = shared_memory_manager.SharedMemoryManager(robot_name='THEMIS', seg_name='LEFT_ARM_BEAR_STATE', init=False)
+LEFT_ARM_BEAR_STATE.add_block(name='timestamp', data=np.zeros(1))
+
+LEFT_ARM_BEAR_STATE.add_block(name='bear_positions',    data=np.zeros(7))
+LEFT_ARM_BEAR_STATE.add_block(name='bear_velocities',   data=np.zeros(7))
+LEFT_ARM_BEAR_STATE.add_block(name='bear_currents',     data=np.zeros(7))
+LEFT_ARM_BEAR_STATE.add_block(name='bear_temperatures', data=np.zeros(7))
+LEFT_ARM_BEAR_STATE.add_block(name='bear_voltages',     data=np.zeros(7))
+LEFT_ARM_BEAR_STATE.add_block(name='bear_errors',       data=np.zeros(7))
+
 # Left Arm Joint State
 LEFT_ARM_JOINT_STATE = shared_memory_manager.SharedMemoryManager(robot_name='THEMIS', seg_name='LEFT_ARM_JOINT_STATE', init=False)
 LEFT_ARM_JOINT_STATE.add_block(name='timestamp', data=np.zeros(1))
 
-LEFT_ARM_JOINT_STATE.add_block(name='joint_positions',   data=np.zeros(7))
-LEFT_ARM_JOINT_STATE.add_block(name='joint_velocities',  data=np.zeros(7))
-LEFT_ARM_JOINT_STATE.add_block(name='joint_torques',     data=np.zeros(7))
-LEFT_ARM_JOINT_STATE.add_block(name='bear_temperatures', data=np.zeros(7))
-LEFT_ARM_JOINT_STATE.add_block(name='bear_voltages',     data=np.zeros(7))
+LEFT_ARM_JOINT_STATE.add_block(name='joint_positions',  data=np.array([0., -1.4, 0., 0., 0., 0., 0.]))
+LEFT_ARM_JOINT_STATE.add_block(name='joint_velocities', data=np.zeros(7))
+LEFT_ARM_JOINT_STATE.add_block(name='joint_torques',    data=np.zeros(7))
 
 # Left Arm Joint Command
 LEFT_ARM_JOINT_COMMAND = shared_memory_manager.SharedMemoryManager(robot_name='THEMIS', seg_name='LEFT_ARM_JOINT_COMMAND', init=False)
@@ -217,15 +264,24 @@ LEFT_ARM_JOINT_COMMAND.add_block(name='bear_proportional_gains', data=np.zeros(7
 LEFT_ARM_JOINT_COMMAND.add_block(name='bear_derivative_gains',   data=np.zeros(7))
 
 
+# Head BEAR State
+HEAD_BEAR_STATE = shared_memory_manager.SharedMemoryManager(robot_name='THEMIS', seg_name='HEAD_BEAR_STATE', init=False)
+HEAD_BEAR_STATE.add_block(name='timestamp', data=np.zeros(1))
+
+HEAD_BEAR_STATE.add_block(name='bear_positions',    data=np.zeros(2))
+HEAD_BEAR_STATE.add_block(name='bear_velocities',   data=np.zeros(2))
+HEAD_BEAR_STATE.add_block(name='bear_currents',     data=np.zeros(2))
+HEAD_BEAR_STATE.add_block(name='bear_temperatures', data=np.zeros(2))
+HEAD_BEAR_STATE.add_block(name='bear_voltages',     data=np.zeros(2))
+HEAD_BEAR_STATE.add_block(name='bear_errors',       data=np.zeros(2))
+
 # Head Joint State
 HEAD_JOINT_STATE = shared_memory_manager.SharedMemoryManager(robot_name='THEMIS', seg_name='HEAD_JOINT_STATE', init=False)
 HEAD_JOINT_STATE.add_block(name='timestamp', data=np.zeros(1))
 
-HEAD_JOINT_STATE.add_block(name='joint_positions',   data=np.zeros(2))
-HEAD_JOINT_STATE.add_block(name='joint_velocities',  data=np.zeros(2))
-HEAD_JOINT_STATE.add_block(name='joint_torques',     data=np.zeros(2))
-HEAD_JOINT_STATE.add_block(name='bear_temperatures', data=np.zeros(2))
-HEAD_JOINT_STATE.add_block(name='bear_voltages',     data=np.zeros(2))
+HEAD_JOINT_STATE.add_block(name='joint_positions',  data=np.zeros(2))
+HEAD_JOINT_STATE.add_block(name='joint_velocities', data=np.zeros(2))
+HEAD_JOINT_STATE.add_block(name='joint_torques',    data=np.zeros(2))
 
 # Head Joint Command
 HEAD_JOINT_COMMAND = shared_memory_manager.SharedMemoryManager(robot_name='THEMIS', seg_name='HEAD_JOINT_COMMAND', init=False)
@@ -240,6 +296,17 @@ HEAD_JOINT_COMMAND.add_block(name='bear_proportional_gains', data=np.zeros(2))
 HEAD_JOINT_COMMAND.add_block(name='bear_derivative_gains',   data=np.zeros(2))
 
 
+# Right Hand DXL State
+RIGHT_HAND_DXL_STATE = shared_memory_manager.SharedMemoryManager(robot_name='THEMIS', seg_name='RIGHT_HAND_DXL_STATE', init=False)
+RIGHT_HAND_DXL_STATE.add_block(name='timestamp', data=np.zeros(1))
+
+RIGHT_HAND_DXL_STATE.add_block(name='dxl_positions',    data=np.zeros(7))
+RIGHT_HAND_DXL_STATE.add_block(name='dxl_velocities',   data=np.zeros(7))
+RIGHT_HAND_DXL_STATE.add_block(name='dxl_currents',     data=np.zeros(7))
+RIGHT_HAND_DXL_STATE.add_block(name='dxl_temperatures', data=np.zeros(7))
+RIGHT_HAND_DXL_STATE.add_block(name='dxl_voltages',     data=np.zeros(7))
+RIGHT_HAND_DXL_STATE.add_block(name='dxl_errors',       data=np.zeros(7))
+
 # Right Hand Joint State
 RIGHT_HAND_JOINT_STATE = shared_memory_manager.SharedMemoryManager(robot_name='THEMIS', seg_name='RIGHT_HAND_JOINT_STATE', init=False)
 RIGHT_HAND_JOINT_STATE.add_block(name='timestamp', data=np.zeros(1))
@@ -247,8 +314,6 @@ RIGHT_HAND_JOINT_STATE.add_block(name='timestamp', data=np.zeros(1))
 RIGHT_HAND_JOINT_STATE.add_block(name='joint_positions',  data=np.zeros(7))
 RIGHT_HAND_JOINT_STATE.add_block(name='joint_velocities', data=np.zeros(7))
 RIGHT_HAND_JOINT_STATE.add_block(name='joint_torques',    data=np.zeros(7))
-RIGHT_HAND_JOINT_STATE.add_block(name='dxl_temperatures', data=np.zeros(7))
-RIGHT_HAND_JOINT_STATE.add_block(name='dxl_voltages',     data=np.zeros(7))
 
 # Right Hand Command
 RIGHT_HAND_JOINT_COMMAND = shared_memory_manager.SharedMemoryManager(robot_name='THEMIS', seg_name='RIGHT_HAND_JOINT_COMMAND', init=False)
@@ -258,10 +323,21 @@ RIGHT_HAND_JOINT_COMMAND.add_block(name='goal_joint_positions',   data=np.zeros(
 RIGHT_HAND_JOINT_COMMAND.add_block(name='goal_joint_velocities',  data=np.zeros(7))
 RIGHT_HAND_JOINT_COMMAND.add_block(name='goal_joint_torques',     data=np.zeros(7))
 RIGHT_HAND_JOINT_COMMAND.add_block(name='dxl_enable_statuses',    data=np.zeros(7))
-RIGHT_HAND_JOINT_COMMAND.add_block(name='dxl_operating_modes',    data=np.array([3]*7))
+RIGHT_HAND_JOINT_COMMAND.add_block(name='dxl_operating_modes',    data=np.array([5]*7))
 RIGHT_HAND_JOINT_COMMAND.add_block(name='dxl_proportional_gains', data=np.zeros(7))
 RIGHT_HAND_JOINT_COMMAND.add_block(name='dxl_derivative_gains',   data=np.zeros(7))
 
+
+# Left Hand DXL State
+LEFT_HAND_DXL_STATE = shared_memory_manager.SharedMemoryManager(robot_name='THEMIS', seg_name='LEFT_HAND_DXL_STATE', init=False)
+LEFT_HAND_DXL_STATE.add_block(name='timestamp', data=np.zeros(1))
+
+LEFT_HAND_DXL_STATE.add_block(name='dxl_positions',    data=np.zeros(7))
+LEFT_HAND_DXL_STATE.add_block(name='dxl_velocities',   data=np.zeros(7))
+LEFT_HAND_DXL_STATE.add_block(name='dxl_currents',     data=np.zeros(7))
+LEFT_HAND_DXL_STATE.add_block(name='dxl_temperatures', data=np.zeros(7))
+LEFT_HAND_DXL_STATE.add_block(name='dxl_voltages',     data=np.zeros(7))
+LEFT_HAND_DXL_STATE.add_block(name='dxl_errors',       data=np.zeros(7))
 
 # Left Hand Joint State
 LEFT_HAND_JOINT_STATE = shared_memory_manager.SharedMemoryManager(robot_name='THEMIS', seg_name='LEFT_HAND_JOINT_STATE', init=False)
@@ -270,8 +346,6 @@ LEFT_HAND_JOINT_STATE.add_block(name='timestamp', data=np.zeros(1))
 LEFT_HAND_JOINT_STATE.add_block(name='joint_positions',  data=np.zeros(7))
 LEFT_HAND_JOINT_STATE.add_block(name='joint_velocities', data=np.zeros(7))
 LEFT_HAND_JOINT_STATE.add_block(name='joint_torques',    data=np.zeros(7))
-LEFT_HAND_JOINT_STATE.add_block(name='dxl_temperatures', data=np.zeros(7))
-LEFT_HAND_JOINT_STATE.add_block(name='dxl_voltages',     data=np.zeros(7))
 
 # Left Hand Joint Command
 LEFT_HAND_JOINT_COMMAND = shared_memory_manager.SharedMemoryManager(robot_name='THEMIS', seg_name='LEFT_HAND_JOINT_COMMAND', init=False)
@@ -281,7 +355,7 @@ LEFT_HAND_JOINT_COMMAND.add_block(name='goal_joint_positions',   data=np.zeros(7
 LEFT_HAND_JOINT_COMMAND.add_block(name='goal_joint_velocities',  data=np.zeros(7))
 LEFT_HAND_JOINT_COMMAND.add_block(name='goal_joint_torques',     data=np.zeros(7))
 LEFT_HAND_JOINT_COMMAND.add_block(name='dxl_enable_statuses',    data=np.zeros(7))
-LEFT_HAND_JOINT_COMMAND.add_block(name='dxl_operating_modes',    data=np.array([3]*7))
+LEFT_HAND_JOINT_COMMAND.add_block(name='dxl_operating_modes',    data=np.array([5]*7))
 LEFT_HAND_JOINT_COMMAND.add_block(name='dxl_proportional_gains', data=np.zeros(7))
 LEFT_HAND_JOINT_COMMAND.add_block(name='dxl_derivative_gains',   data=np.zeros(7))
 
@@ -296,6 +370,10 @@ BASE_STATE.add_block(name='base_acceleration',    data=np.zeros(3))
 BASE_STATE.add_block(name='base_rotation_matrix', data=np.eye(3))
 BASE_STATE.add_block(name='base_heading',         data=np.zeros(1))
 BASE_STATE.add_block(name='base_angular_rate',    data=np.zeros(3))
+BASE_STATE.add_block(name='base_Jw',              data=np.zeros((3, 6)))
+BASE_STATE.add_block(name='base_dJwdq',           data=np.zeros(3))
+BASE_STATE.add_block(name='base_Jv',              data=np.zeros((3, 6)))
+BASE_STATE.add_block(name='base_dJvdq',           data=np.zeros(3))
 
 # CoM State
 COM_STATE = shared_memory_manager.SharedMemoryManager(robot_name='THEMIS', seg_name='COM_STATE', init=False)
@@ -385,6 +463,24 @@ LEFT_HAND_STATE.add_block(name='left_hand_velocity',        data=np.zeros(3))
 LEFT_HAND_STATE.add_block(name='left_hand_Jv',              data=np.zeros((3, 13)))
 LEFT_HAND_STATE.add_block(name='left_hand_dJvdq',           data=np.zeros(3))
 
+# Right Wrist State
+RIGHT_WRIST_STATE = shared_memory_manager.SharedMemoryManager(robot_name='THEMIS', seg_name='RIGHT_WRIST_STATE', init=False)
+RIGHT_WRIST_STATE.add_block(name='timestamp', data=np.zeros(1))
+
+RIGHT_WRIST_STATE.add_block(name='right_wrist_position', data=np.zeros(3))
+RIGHT_WRIST_STATE.add_block(name='right_wrist_velocity', data=np.zeros(3))
+RIGHT_WRIST_STATE.add_block(name='right_wrist_Jv',       data=np.zeros((3, 13)))
+RIGHT_WRIST_STATE.add_block(name='right_wrist_dJvdq',    data=np.zeros(3))
+
+# Left Wrist State
+LEFT_WRIST_STATE = shared_memory_manager.SharedMemoryManager(robot_name='THEMIS', seg_name='LEFT_WRIST_STATE', init=False)
+LEFT_WRIST_STATE.add_block(name='timestamp', data=np.zeros(1))
+
+LEFT_WRIST_STATE.add_block(name='left_wrist_position', data=np.zeros(3))
+LEFT_WRIST_STATE.add_block(name='left_wrist_velocity', data=np.zeros(3))
+LEFT_WRIST_STATE.add_block(name='left_wrist_Jv',       data=np.zeros((3, 13)))
+LEFT_WRIST_STATE.add_block(name='left_wrist_dJvdq',    data=np.zeros(3))
+
 # Head State
 HEAD_STATE = shared_memory_manager.SharedMemoryManager(robot_name='THEMIS', seg_name='HEAD_STATE', init=False)
 HEAD_STATE.add_block(name='timestamp', data=np.zeros(1))
@@ -408,38 +504,70 @@ HEAD_CAMERA_STATE.add_block(name='head_camera_position',        data=np.zeros(3)
 HEAD_CAMERA_STATE.add_block(name='head_camera_velocity',        data=np.zeros(3))
 
 
-# Locomotion Planner State
-LOCOMOTION_PLANNER_STATE = shared_memory_manager.SharedMemoryManager(robot_name='THEMIS', seg_name='LOCOMOTION_PLANNER_STATE', init=False)
-LOCOMOTION_PLANNER_STATE.add_block(name='timestamp', data=np.zeros(1))
+# Locomotion Reference
+LOCOMOTION_REFERENCE = shared_memory_manager.SharedMemoryManager(robot_name='THEMIS', seg_name='LOCOMOTION_REFERENCE', init=False)
+LOCOMOTION_REFERENCE.add_block(name='timestamp', data=np.zeros(1))
 
-LOCOMOTION_PLANNER_STATE.add_block(name='locomotion_mode',  data=np.zeros(1))
-LOCOMOTION_PLANNER_STATE.add_block(name='locomotion_phase', data=np.zeros(1))
+LOCOMOTION_REFERENCE.add_block(name='locomotion_mode',  data=np.zeros(1))
+LOCOMOTION_REFERENCE.add_block(name='locomotion_phase', data=np.zeros(1))
 
-LOCOMOTION_PLANNER_STATE.add_block(name='base_rotation_matrix', data=np.eye(3))
-LOCOMOTION_PLANNER_STATE.add_block(name='base_angular_rate',    data=np.zeros(3))
-LOCOMOTION_PLANNER_STATE.add_block(name='base_heading',         data=np.zeros(1))
-LOCOMOTION_PLANNER_STATE.add_block(name='base_position',        data=np.zeros(3))
-LOCOMOTION_PLANNER_STATE.add_block(name='base_velocity',        data=np.zeros(3))
-LOCOMOTION_PLANNER_STATE.add_block(name='com_position',         data=np.zeros(3))
-LOCOMOTION_PLANNER_STATE.add_block(name='com_velocity',         data=np.zeros(3))
+LOCOMOTION_REFERENCE.add_block(name='base_rotation_matrix', data=np.eye(3))
+LOCOMOTION_REFERENCE.add_block(name='base_angular_rate',    data=np.zeros(3))
+LOCOMOTION_REFERENCE.add_block(name='base_heading',         data=np.zeros(1))
+LOCOMOTION_REFERENCE.add_block(name='base_position',        data=np.zeros(3))
+LOCOMOTION_REFERENCE.add_block(name='base_velocity',        data=np.zeros(3))
+LOCOMOTION_REFERENCE.add_block(name='base_acceleration',    data=np.zeros(3))
+LOCOMOTION_REFERENCE.add_block(name='com_position',         data=np.zeros(3))
+LOCOMOTION_REFERENCE.add_block(name='com_velocity',         data=np.zeros(3))
+LOCOMOTION_REFERENCE.add_block(name='com_acceleration',     data=np.zeros(3))
 
-LOCOMOTION_PLANNER_STATE.add_block(name='right_foot_phase',           data=np.zeros(1))
-LOCOMOTION_PLANNER_STATE.add_block(name='right_ankle_position',       data=np.zeros(3))
-LOCOMOTION_PLANNER_STATE.add_block(name='right_ankle_velocity',       data=np.zeros(3))
-LOCOMOTION_PLANNER_STATE.add_block(name='right_ankle_acceleration',   data=np.zeros(3))
-LOCOMOTION_PLANNER_STATE.add_block(name='right_foot_rotation_matrix', data=np.eye(3))
-LOCOMOTION_PLANNER_STATE.add_block(name='right_foot_angular_rate',    data=np.zeros(3))
-LOCOMOTION_PLANNER_STATE.add_block(name='right_ankle_last_position',  data=np.zeros(3))
-LOCOMOTION_PLANNER_STATE.add_block(name='right_ankle_goal_position',  data=np.zeros(3))
+LOCOMOTION_REFERENCE.add_block(name='right_foot_phase',           data=np.zeros(1))
+LOCOMOTION_REFERENCE.add_block(name='right_ankle_position',       data=np.zeros(3))
+LOCOMOTION_REFERENCE.add_block(name='right_ankle_velocity',       data=np.zeros(3))
+LOCOMOTION_REFERENCE.add_block(name='right_ankle_acceleration',   data=np.zeros(3))
+LOCOMOTION_REFERENCE.add_block(name='right_foot_rotation_matrix', data=np.eye(3))
+LOCOMOTION_REFERENCE.add_block(name='right_foot_angular_rate',    data=np.zeros(3))
+LOCOMOTION_REFERENCE.add_block(name='right_ankle_goal_position',  data=np.zeros(3))
 
-LOCOMOTION_PLANNER_STATE.add_block(name='left_foot_phase',            data=np.zeros(1))
-LOCOMOTION_PLANNER_STATE.add_block(name='left_ankle_position',        data=np.zeros(3))
-LOCOMOTION_PLANNER_STATE.add_block(name='left_ankle_velocity',        data=np.zeros(3))
-LOCOMOTION_PLANNER_STATE.add_block(name='left_ankle_acceleration',    data=np.zeros(3))
-LOCOMOTION_PLANNER_STATE.add_block(name='left_foot_rotation_matrix',  data=np.eye(3))
-LOCOMOTION_PLANNER_STATE.add_block(name='left_foot_angular_rate',     data=np.zeros(3))
-LOCOMOTION_PLANNER_STATE.add_block(name='left_ankle_last_position',   data=np.zeros(3))
-LOCOMOTION_PLANNER_STATE.add_block(name='left_ankle_goal_position',   data=np.zeros(3))
+LOCOMOTION_REFERENCE.add_block(name='left_foot_phase',            data=np.zeros(1))
+LOCOMOTION_REFERENCE.add_block(name='left_ankle_position',        data=np.zeros(3))
+LOCOMOTION_REFERENCE.add_block(name='left_ankle_velocity',        data=np.zeros(3))
+LOCOMOTION_REFERENCE.add_block(name='left_ankle_acceleration',    data=np.zeros(3))
+LOCOMOTION_REFERENCE.add_block(name='left_foot_rotation_matrix',  data=np.eye(3))
+LOCOMOTION_REFERENCE.add_block(name='left_foot_angular_rate',     data=np.zeros(3))
+LOCOMOTION_REFERENCE.add_block(name='left_ankle_goal_position',   data=np.zeros(3))
+
+
+# Manipulation Reference
+MANIPULATION_REFERENCE = shared_memory_manager.SharedMemoryManager(robot_name='THEMIS', seg_name='MANIPULATION_REFERENCE', init=False)
+MANIPULATION_REFERENCE.add_block(name='timestamp', data=np.zeros(1))
+
+MANIPULATION_REFERENCE.add_block(name='right_manipulation_mode',    data=np.zeros(1))
+MANIPULATION_REFERENCE.add_block(name='right_manipulation_phase',   data=np.zeros(1))
+MANIPULATION_REFERENCE.add_block(name='right_hand_phase',           data=np.zeros(1))
+MANIPULATION_REFERENCE.add_block(name='right_hand_position',        data=np.zeros(3))
+MANIPULATION_REFERENCE.add_block(name='right_hand_velocity',        data=np.zeros(3))
+MANIPULATION_REFERENCE.add_block(name='right_hand_rotation_matrix', data=np.eye(3))
+MANIPULATION_REFERENCE.add_block(name='right_hand_angular_rate',    data=np.zeros(3))
+MANIPULATION_REFERENCE.add_block(name='right_arm_pose',             data=np.zeros(7))
+MANIPULATION_REFERENCE.add_block(name='right_arm_pose_rate',        data=np.zeros(7))
+
+MANIPULATION_REFERENCE.add_block(name='left_manipulation_mode',     data=np.zeros(1))
+MANIPULATION_REFERENCE.add_block(name='left_manipulation_phase',    data=np.zeros(1))
+MANIPULATION_REFERENCE.add_block(name='left_hand_phase',            data=np.zeros(1))
+MANIPULATION_REFERENCE.add_block(name='left_hand_position',         data=np.zeros(3))
+MANIPULATION_REFERENCE.add_block(name='left_hand_velocity',         data=np.zeros(3))
+MANIPULATION_REFERENCE.add_block(name='left_hand_rotation_matrix',  data=np.eye(3))
+MANIPULATION_REFERENCE.add_block(name='left_hand_angular_rate',     data=np.zeros(3))
+MANIPULATION_REFERENCE.add_block(name='left_arm_pose',              data=np.zeros(7))
+MANIPULATION_REFERENCE.add_block(name='left_arm_pose_rate',         data=np.zeros(7))
+
+# Manipulation Command
+MANIPULATION_COMMAND = shared_memory_manager.SharedMemoryManager(robot_name='THEMIS', seg_name='MANIPULATION_COMMAND', init=False)
+MANIPULATION_COMMAND.add_block(name='timestamp', data=np.zeros(1))
+
+MANIPULATION_COMMAND.add_block(name='com_position_change',     data=np.zeros(3))
+MANIPULATION_COMMAND.add_block(name='base_euler_angle_change', data=np.zeros(3))
 
 
 # User Command
@@ -454,18 +582,23 @@ USER_COMMAND.add_block(name='base_euler_angle_change', data=np.zeros(3))
 USER_COMMAND.add_block(name='right_foot_yaw_change',   data=np.zeros(1))
 USER_COMMAND.add_block(name='left_foot_yaw_change',    data=np.zeros(1))
 USER_COMMAND.add_block(name='cop_clearance_change',    data=np.zeros(2))
+USER_COMMAND.add_block(name='posture',                 data=np.array([-1]))
+USER_COMMAND.add_block(name='grip',                    data=np.zeros(1))
+# USER_COMMAND.add_block(name='grip_goal',               data=np.zeros(3))
 
 
 MEMORY_SEGMENT_LIST = [THREAD_STATE, THREAD_COMMAND, SIMULATION_STATE, SENSE_STATE, BATTERY_STATE, GAMEPAD_STATE,
-                       RIGHT_LEG_JOINT_STATE, RIGHT_LEG_JOINT_COMMAND,
-                       LEFT_LEG_JOINT_STATE, LEFT_LEG_JOINT_COMMAND,
-                       RIGHT_ARM_JOINT_STATE, RIGHT_ARM_JOINT_COMMAND,
-                       LEFT_ARM_JOINT_STATE, LEFT_ARM_JOINT_COMMAND,
-                       HEAD_JOINT_STATE, HEAD_JOINT_COMMAND,
-                       RIGHT_HAND_JOINT_STATE, RIGHT_HAND_JOINT_COMMAND,
-                       LEFT_HAND_JOINT_STATE, LEFT_HAND_JOINT_COMMAND,
+                       RIGHT_LEG_BEAR_STATE, RIGHT_LEG_JOINT_STATE, RIGHT_LEG_JOINT_COMMAND,
+                       LEFT_LEG_BEAR_STATE, LEFT_LEG_JOINT_STATE, LEFT_LEG_JOINT_COMMAND,
+                       RIGHT_ARM_BEAR_STATE, RIGHT_ARM_JOINT_STATE, RIGHT_ARM_JOINT_COMMAND,
+                       LEFT_ARM_BEAR_STATE, LEFT_ARM_JOINT_STATE, LEFT_ARM_JOINT_COMMAND,
+                       HEAD_BEAR_STATE, HEAD_JOINT_STATE, HEAD_JOINT_COMMAND,
+                       RIGHT_HAND_DXL_STATE, RIGHT_HAND_JOINT_STATE, RIGHT_HAND_JOINT_COMMAND,
+                       LEFT_HAND_DXL_STATE, LEFT_HAND_JOINT_STATE, LEFT_HAND_JOINT_COMMAND,
                        BASE_STATE, COM_STATE, RIGHT_FOOT_STATE, LEFT_FOOT_STATE, RIGHT_ANKLE_STATE, LEFT_ANKLE_STATE, RIGHT_HAND_STATE, LEFT_HAND_STATE, HEAD_STATE, HEAD_CAMERA_STATE,
-                       LOCOMOTION_PLANNER_STATE, USER_COMMAND]
+                       LOCOMOTION_REFERENCE, MANIPULATION_REFERENCE, 
+                    #    MANIPULATION_COMMAND, 
+                       USER_COMMAND]
 
 
 def init():
@@ -479,18 +612,31 @@ def init():
     BATTERY_STATE.initialize    = True
     GAMEPAD_STATE.initialize    = True
 
+    RIGHT_LEG_BEAR_STATE.initialize     = True
     RIGHT_LEG_JOINT_STATE.initialize    = True
     RIGHT_LEG_JOINT_COMMAND.initialize  = True
+
+    LEFT_LEG_BEAR_STATE.initialize      = True
     LEFT_LEG_JOINT_STATE.initialize     = True
     LEFT_LEG_JOINT_COMMAND.initialize   = True
+
+    RIGHT_ARM_BEAR_STATE.initialize     = True
     RIGHT_ARM_JOINT_STATE.initialize    = True
     RIGHT_ARM_JOINT_COMMAND.initialize  = True
+    
+    LEFT_ARM_BEAR_STATE.initialize      = True
     LEFT_ARM_JOINT_STATE.initialize     = True
     LEFT_ARM_JOINT_COMMAND.initialize   = True
+    
+    HEAD_BEAR_STATE.initialize          = True
     HEAD_JOINT_STATE.initialize         = True
     HEAD_JOINT_COMMAND.initialize       = True
+    
+    RIGHT_HAND_DXL_STATE.initialize     = True
     RIGHT_HAND_JOINT_STATE.initialize   = True
     RIGHT_HAND_JOINT_COMMAND.initialize = True
+    
+    LEFT_HAND_DXL_STATE.initialize      = True
     LEFT_HAND_JOINT_STATE.initialize    = True
     LEFT_HAND_JOINT_COMMAND.initialize  = True
 
@@ -502,11 +648,16 @@ def init():
     LEFT_ANKLE_STATE.initialize  = True
     RIGHT_HAND_STATE.initialize  = True
     LEFT_HAND_STATE.initialize   = True
+    RIGHT_WRIST_STATE.initialize = True
+    LEFT_WRIST_STATE.initialize  = True
     HEAD_STATE.initialize        = True
     HEAD_CAMERA_STATE.initialize = True
 
-    LOCOMOTION_PLANNER_STATE.initialize = True
-    USER_COMMAND.initialize  = True
+    LOCOMOTION_REFERENCE.initialize   = True
+    MANIPULATION_REFERENCE.initialize = True
+    MANIPULATION_COMMAND.initialize   = True
+
+    USER_COMMAND.initialize = True
 
 
 def connect():
@@ -520,18 +671,31 @@ def connect():
     BATTERY_STATE.connect_segment()
     GAMEPAD_STATE.connect_segment()
 
+    RIGHT_LEG_BEAR_STATE.connect_segment()
     RIGHT_LEG_JOINT_STATE.connect_segment()
     RIGHT_LEG_JOINT_COMMAND.connect_segment()
+    
+    LEFT_LEG_BEAR_STATE.connect_segment()
     LEFT_LEG_JOINT_STATE.connect_segment()
     LEFT_LEG_JOINT_COMMAND.connect_segment()
+    
+    RIGHT_ARM_BEAR_STATE.connect_segment()
     RIGHT_ARM_JOINT_STATE.connect_segment()
     RIGHT_ARM_JOINT_COMMAND.connect_segment()
+    
+    LEFT_ARM_BEAR_STATE.connect_segment()
     LEFT_ARM_JOINT_STATE.connect_segment()
     LEFT_ARM_JOINT_COMMAND.connect_segment()
+    
+    HEAD_BEAR_STATE.connect_segment()
     HEAD_JOINT_STATE.connect_segment()
     HEAD_JOINT_COMMAND.connect_segment()
+    
+    RIGHT_HAND_DXL_STATE.connect_segment()
     RIGHT_HAND_JOINT_STATE.connect_segment()
     RIGHT_HAND_JOINT_COMMAND.connect_segment()
+    
+    LEFT_HAND_DXL_STATE.connect_segment()
     LEFT_HAND_JOINT_STATE.connect_segment()
     LEFT_HAND_JOINT_COMMAND.connect_segment()
     
@@ -543,10 +707,14 @@ def connect():
     LEFT_ANKLE_STATE.connect_segment()
     RIGHT_HAND_STATE.connect_segment()
     LEFT_HAND_STATE.connect_segment()
+    RIGHT_WRIST_STATE.connect_segment()
+    LEFT_WRIST_STATE.connect_segment()
     HEAD_STATE.connect_segment()
     HEAD_CAMERA_STATE.connect_segment()
     
-    LOCOMOTION_PLANNER_STATE.connect_segment()
+    LOCOMOTION_REFERENCE.connect_segment()
+    MANIPULATION_REFERENCE.connect_segment()
+    MANIPULATION_COMMAND.connect_segment()
     USER_COMMAND.connect_segment()
 
 

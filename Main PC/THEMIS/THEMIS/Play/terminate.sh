@@ -2,11 +2,11 @@
 << 'COMMENT'
 __author__    = "Westwood Robotics Corporation"
 __email__     = "info@westwoodrobotics.io"
-__copyright__ = "Copyright 2025 Westwood Robotics Corporation"
+__copyright__ = "Copyright 2026 Westwood Robotics Corporation"
 __date__      = "November 29, 2023"
 __update__    = "August 25, 2025"
 __project__   = "AOS"
-__version__   = "0.1.0"
+__version__   = "0.2.4"
 __status__    = "Production"
 COMMENT
 
@@ -34,9 +34,13 @@ do
   screen -S themis -p dxl_left_hand  -X stuff '^C'
   screen -S themis -p sense          -X stuff '^C'
   screen -S themis -p estimation     -X stuff '^C'
-  screen -S themis -p low_level      -X stuff '^C'
-  screen -S themis -p high_level     -X stuff '^C'
-  screen -S themis -p top_level      -X stuff '^C'
+  screen -S themis -p control        -X stuff '^C'
+  screen -S themis -p locomotion     -X stuff '^C'
+  screen -S themis -p grasp          -X stuff '^C'
+  screen -S themis -p manipulation   -X stuff '^C'
+  screen -S themis -p command        -X stuff '^C'
+  screen -S themis -p data           -X stuff '^C'
+  screen -S themis -p posture        -X stuff '^C'
   screen -S themis -p auxiliary      -X stuff '^C'
   screen -S themis -p zed            -X stuff '^C'
   sleep 0.1s

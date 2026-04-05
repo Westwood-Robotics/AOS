@@ -1,11 +1,11 @@
 #!usr/bin/env python
 __author__    = "Westwood Robotics Corporation"
 __email__     = "info@westwoodrobotics.io"
-__copyright__ = "Copyright 2025 Westwood Robotics Corporation"
+__copyright__ = "Copyright 2026 Westwood Robotics Corporation"
 __date__      = "September 12, 2023"
 __update__    = "August 25, 2025"
 __project__   = "AOS"
-__version__   = "0.1.0"
+__version__   = "0.2.4"
 __status__    = "Production"
 
 '''
@@ -136,7 +136,7 @@ class BearActuatorManager(Packet.PKT):
         return: list of status data, e.g., [[read_data11, read_data12], [read_data21, read_data22]]
         """
         read_stat_data_list, error_list = self._bulk_read_write_stat(bear_list, read_stat_name_list, [], [])
-        return read_stat_data_list
+        return read_stat_data_list, error_list
 
     def bulk_write_stat(self, bear_list, write_stat_name_list, data_list):
         """
@@ -150,7 +150,7 @@ class BearActuatorManager(Packet.PKT):
         return: list of status data, e.g., [[read_data11, read_data12], [read_data21, read_data22]]
         """
         read_stat_data_list, error_list = self._bulk_read_write_stat(bear_list, read_stat_name_list, write_stat_name_list, write_stat_data_list)
-        return read_stat_data_list
+        return read_stat_data_list, error_list
 
     # ID
     def set_ID(self, bear_list, id_list):
@@ -174,7 +174,7 @@ class BearActuatorManager(Packet.PKT):
                 3 - damping
         """
         if len(bear_list) > 1:
-            enable_status_info = self.bulk_read_stat(bear_list, ['torque_enable'])
+            enable_status_info, error = self.bulk_read_stat(bear_list, ['torque_enable'])
             return [val[0] for val in enable_status_info]
         else:
             return self.single_read(bear_list[0], ['torque_enable'])
@@ -340,7 +340,7 @@ class BearActuatorManager(Packet.PKT):
         return: list of temperature info, e.g., [data1, data2]
         """
         if target in ['winding', 'powerstage', 'ic']:
-            temperature_info = self.bulk_read_stat(bear_list, [target + '_temperature'])
+            temperature_info, error = self.bulk_read_stat(bear_list, [target + '_temperature'])
             return [val[0] for val in temperature_info]
         else:
             cprint("Invalid Temperature Target!!!", 'red')
@@ -351,7 +351,7 @@ class BearActuatorManager(Packet.PKT):
         Get BEAR voltage, e.g., get_voltage([id1, id2])
         return: list of voltage info, e.g., [data1, data2]
         """
-        voltage_info = self.bulk_read_stat(bear_list, ['input_voltage'])
+        voltage_info, error = self.bulk_read_stat(bear_list, ['input_voltage'])
         return [val[0] for val in voltage_info]
 
     # Position
@@ -360,7 +360,7 @@ class BearActuatorManager(Packet.PKT):
         Get BEAR present position, e.g., get_present_position([id1, id2])
         return: list of position info, e.g., [data1, data2]
         """
-        position_info = self.bulk_read_stat(bear_list, ['present_position'])
+        position_info, error = self.bulk_read_stat(bear_list, ['present_position'])
         return [val[0] for val in position_info]
     
     # Velocity
@@ -369,7 +369,7 @@ class BearActuatorManager(Packet.PKT):
         Get BEAR present velocity, e.g., get_present_velocity([id1, id2])
         return: list of velocity info, e.g., [data1, data2]
         """
-        velocity_info = self.bulk_read_stat(bear_list, ['present_velocity'])
+        velocity_info, error = self.bulk_read_stat(bear_list, ['present_velocity'])
         return [val[0] for val in velocity_info]
     
     # Current
@@ -378,7 +378,7 @@ class BearActuatorManager(Packet.PKT):
         Get BEAR present current, e.g., get_present_current([id1, id2])
         return: list of current info, e.g., [data1, data2]
         """
-        current_info = self.bulk_read_stat(bear_list, ['present_iq'])
+        current_info, error = self.bulk_read_stat(bear_list, ['present_iq'])
         return [val[0] for val in current_info]
     
     # Homing Offset

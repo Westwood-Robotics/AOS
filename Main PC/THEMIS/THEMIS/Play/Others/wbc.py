@@ -1,11 +1,11 @@
 #!usr/bin/env python
 __author__    = "Westwood Robotics Corporation"
 __email__     = "info@westwoodrobotics.io"
-__copyright__ = "Copyright 2025 Westwood Robotics Corporation"
+__copyright__ = "Copyright 2026 Westwood Robotics Corporation"
 __date__      = "August 25, 2025"
 __update__    = "August 25, 2025"
 __project__   = "AOS"
-__version__   = "0.1.0"
+__version__   = "0.2.4"
 __status__    = "Production"
 
 '''
@@ -44,43 +44,27 @@ def get_joint_states(chain):
     q  (1 x n) - joint positions
     dq (1 x n) - joint velocities
     u  (1 x n) - joint torques
-    t  (1 x n) - motor temperatures
-    v  (1 x n) - motor voltages
     """
     if chain == 0:
         data = MM.HEAD_JOINT_STATE.get()
-        t = data['bear_temperatures']
-        v = data['bear_voltages']
     elif chain == +1:
         data = MM.RIGHT_LEG_JOINT_STATE.get()
-        t = data['bear_temperatures']
-        v = data['bear_voltages']
     elif chain == -1:
         data = MM.LEFT_LEG_JOINT_STATE.get()
-        t = data['bear_temperatures']
-        v = data['bear_voltages']
     elif chain == +2:
         data = MM.RIGHT_ARM_JOINT_STATE.get()
-        t = data['bear_temperatures']
-        v = data['bear_voltages']
     elif chain == -2:
         data = MM.LEFT_ARM_JOINT_STATE.get()
-        t = data['bear_temperatures']
-        v = data['bear_voltages']
     elif chain == +3:
         data = MM.RIGHT_HAND_JOINT_STATE.get()
-        t = data['dxl_temperatures']
-        v = data['dxl_voltages']
     elif chain == -3:
         data = MM.LEFT_HAND_JOINT_STATE.get()
-        t = data['dxl_temperatures']
-        v = data['dxl_voltages']
 
     q  = data['joint_positions']
     dq = data['joint_velocities']
     u  = data['joint_torques']
 
-    return q, dq, u, t, v
+    return q, dq, u
 
 def set_joint_states(chain, u, q, dq, kp, kd):
     """
@@ -144,7 +128,7 @@ def set_joint_states(chain, u, q, dq, kp, kd):
                    'goal_joint_velocities':  np.array([dq]),
                 #    'goal_joint_torques':     np.array([u]),
                    'dxl_enable_statuses':    np.array([1]*7),
-                   'dxl_operating_modes':    np.array([3]*7),
+                   'dxl_operating_modes':    np.array([5]*7),
                    'dxl_proportional_gains': np.array([kp]),
                    'dxl_derivative_gains':   np.array([kd])}
         MM.RIGHT_HAND_JOINT_COMMAND.set(command)
@@ -153,7 +137,7 @@ def set_joint_states(chain, u, q, dq, kp, kd):
                    'goal_joint_velocities':  np.array([dq]),
                 #    'goal_joint_torques':     np.array([u]),
                    'dxl_enable_statuses':    np.array([1]*7),
-                   'dxl_operating_modes':    np.array([3]*7),
+                   'dxl_operating_modes':    np.array([5]*7),
                    'dxl_proportional_gains': np.array([kp]),
                    'dxl_derivative_gains':   np.array([kd])}
         MM.LEFT_HAND_JOINT_COMMAND.set(command)

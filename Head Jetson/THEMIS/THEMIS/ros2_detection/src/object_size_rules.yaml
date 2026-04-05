@@ -1,0 +1,20 @@
+# object_size_rules.yaml
+# 单位：米（m）
+# 每组易混淆的物体放在一起，按尺寸从小到大排列
+confusion_groups:
+  green_objects:
+    - name: "sprite-g"               # 绿色罐子（饮料罐）
+      min_length: 0.08
+      max_length: 0.20
+      min_width:  0.04
+      max_width:  0.09
+    
+
+  red_objects:
+    - name: "cocacola-r"
+      min_length: 0.08
+      max_length: 0.20
+      min_width:  0.04
+      max_width:  0.09
+
+

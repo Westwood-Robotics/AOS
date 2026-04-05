@@ -1,11 +1,11 @@
 #!usr/bin/env python
 __author__    = "Westwood Robotics Corporation"
 __email__     = "info@westwoodrobotics.io"
-__copyright__ = "Copyright 2025 Westwood Robotics Corporation"
+__copyright__ = "Copyright 2026 Westwood Robotics Corporation"
 __date__      = "November 18, 2023"
 __update__    = "August 25, 2025"
 __project__   = "AOS"
-__version__   = "0.1.0"
+__version__   = "0.2.4"
 __status__    = "Production"
 
 '''
@@ -16,6 +16,7 @@ import numpy as np
 import Setting.robot_data as RDS
 from Play.config import *
 from Setting.Macros.model_macros import *
+from Play.Manipulation.manipulation_macros import *
 from Test.Actuator.set_joint import move_to_goal_joint_positions
 
 
@@ -48,15 +49,17 @@ if __name__ == '__main__':
     # hand pose
     # q_hand_r = np.array([0.50, 2.00, 0.50, 2.00, 0.50, 2.00, 1.50])
     # q_hand_l = np.array([0.50, 2.00, 0.50, 2.00, 0.50, 2.00, 1.50])
-    q_hand_r = np.array([2.00, 1.90, 2.00, 1.90, 2.00, 1.80, 3.00])
-    q_hand_l = np.array([2.00, 1.90, 2.00, 1.90, 2.00, 1.80, 3.00])
+    # q_hand_r = np.array([2.00, 1.90, 2.00, 1.90, 2.00, 1.80, 3.00])
+    # q_hand_l = np.array([2.00, 1.90, 2.00, 1.90, 2.00, 1.80, 3.00])
+    q_hand_r = NOMINAL_HAND_POSE[IDLE][RIGHT]
+    q_hand_l = NOMINAL_HAND_POSE[IDLE][LEFT]
 
     # head pose
     q_head = np.array([0., 0.])
     
     # leg pose 
-    p_ba_r = np.array([-0.11, -0.11, -1.05]) if HARDWARE else np.array([-0.15, -0.11, -1.05])
-    p_ba_l = np.array([-0.11, +0.11, -1.05]) if HARDWARE else np.array([-0.15, +0.11, -1.05])
+    p_ba_r = np.array([-0.09, -0.11, -1.11]) if HARDWARE else np.array([-0.09, -0.11, -1.11])
+    p_ba_l = np.array([-0.09, +0.11, -1.11]) if HARDWARE else np.array([-0.09, +0.11, -1.11])
 
     R_ba_r = np.eye(3)
     R_ba_l = np.eye(3)

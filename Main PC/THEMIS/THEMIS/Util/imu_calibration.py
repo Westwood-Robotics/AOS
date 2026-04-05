@@ -1,27 +1,25 @@
 #!usr/bin/env python
 __author__    = "Westwood Robotics Corporation"
 __email__     = "info@westwoodrobotics.io"
-__copyright__ = "Copyright 2025 Westwood Robotics Corporation"
+__copyright__ = "Copyright 2026 Westwood Robotics Corporation"
 __date__      = "November 10, 2023"
 __update__    = "August 25, 2025"
 __project__   = "AOS"
-__version__   = "0.1.0"
+__version__   = "0.2.4"
 __status__    = "Production"
 
 '''
 Script for bias calibration of IMU (DO NOT MOVE IMU IN CALIBRATION!!!)
 '''
 
-import time
-from Library.THEMIS_SENSE.IMU.MSCL import mscl
+# import time
+# from Library.THEMIS_SENSE.IMU.MSCL import mscl
+from Setting.Macros.constant_macros import *
 from Library.THEMIS_SENSE.IMU import Manager as imu_sense_manager
 
 
 if __name__ == '__main__':
-    try:
-        ism = imu_sense_manager.IMUSenseManager(port='/dev/ttyACM0', baudrate=115200)
-    except:
-        ism = imu_sense_manager.IMUSenseManager(port='/dev/ttyACM1', baudrate=115200)
+    ism = imu_sense_manager.IMUSenseManager(port=IMU_PORT, baudrate=115200)
 
     t = 30  # sample time [sec]
         

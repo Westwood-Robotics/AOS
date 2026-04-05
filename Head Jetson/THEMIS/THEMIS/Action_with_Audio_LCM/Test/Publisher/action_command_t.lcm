@@ -1,0 +1,6 @@
+package action_commands;
+
+struct action_commands_t {
+    int64_t utime;
+    int8_t command_code;
+}

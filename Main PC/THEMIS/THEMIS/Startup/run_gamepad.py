@@ -1,11 +1,11 @@
 #!usr/bin/env python
 __author__    = "Westwood Robotics Corporation"
 __email__     = "info@westwoodrobotics.io"
-__copyright__ = "Copyright 2025 Westwood Robotics Corporation"
+__copyright__ = "Copyright 2026 Westwood Robotics Corporation"
 __date__      = "November 29, 2023"
 __update__    = "August 25, 2025"
 __project__   = "AOS"
-__version__   = "0.1.0"
+__version__   = "0.2.4"
 __status__    = "Production"
 
 '''
@@ -14,6 +14,7 @@ Script for communication with THEMIS gamepad
 
 # import os
 import time
+import traceback
 import Startup.memory_manager as MM
 from Play.config import *
 from Setting.Macros.constant_macros import *
@@ -43,6 +44,8 @@ def main_loop():
                     gamepad_data[key] = np.array([gm.button[key]])
                 for key in list(gm.axis.keys()):
                     gamepad_data[key] = np.array([gm.axis[key]])
+                for key in list(gm.combo.keys()):
+                    gamepad_data[key] = np.array([gm.combo[key]])
                 MM.GAMEPAD_STATE.set(gamepad_data)
 
             # bootup/terminate
@@ -126,6 +129,8 @@ def main_loop():
                 gamepad_data[key] = np.array([0])
             for key in list(gm.axis.keys()):
                 gamepad_data[key] = np.array([0])
+            for key in list(gm.combo.keys()):
+                gamepad_data[key] = np.array([0])
             MM.GAMEPAD_STATE.set(gamepad_data)
             
             gm.reconnect()
@@ -139,7 +144,7 @@ if __name__ == '__main__':
         try:
             main_loop()
         except Exception as error:
-            print(error)
+            traceback.print_exc()
         finally:
             gm.disconnect()
     else:

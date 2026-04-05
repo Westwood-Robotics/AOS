@@ -1,11 +1,11 @@
 #!usr/bin/env python
 __author__    = "Westwood Robotics Corporation"
 __email__     = "info@westwoodrobotics.io"
-__copyright__ = "Copyright 2025 Westwood Robotics Corporation"
+__copyright__ = "Copyright 2026 Westwood Robotics Corporation"
 __date__      = "November 5, 2023"
 __update__    = "August 25, 2025"
 __project__   = "AOS"
-__version__   = "0.1.0"
+__version__   = "0.2.4"
 __status__    = "Production"
 
 '''
@@ -14,6 +14,7 @@ Script that holds useful robot info
 
 import time
 import Startup.memory_manager as MM
+# import Play.Navigation.memory_manager as MMN
 import Library.MATH_FUNCTION.math_function as MF
 import Library.ROBOT_MODEL.THEMIS_kinematics as KIN
 from Play.config import *
@@ -83,8 +84,12 @@ class RobotDataManager:
         self.start_time = self.get_system_time()
 
         # BEAR info
+        self.bear_position       = defaultdict(int)
+        self.bear_velocity       = defaultdict(int)
+        self.bear_current        = defaultdict(int)
         self.bear_enable_status  = defaultdict(int)
         self.bear_operating_mode = defaultdict(int)
+        self.bear_error          = defaultdict(int)
 
         self.bear_temperature = defaultdict(int)
         self.bear_voltage     = defaultdict(int)
@@ -95,13 +100,16 @@ class RobotDataManager:
             self.bear_proportional_gain[bear] = BEAR[BEAR_FORCE_PID][bear][0]
             self.bear_derivative_gain[bear]   = BEAR[BEAR_FORCE_PID][bear][2]
 
-
         self.bear_enable_status = {'disable': 0, 'enable': 1, 'error': 2, 'damping': 3}
         self.bear_operating_mode = {'torque': 0, 'velocity': 1, 'position': 2, 'force': 3}
 
         # DXL info
+        self.dxl_position       = defaultdict(int)
+        self.dxl_velocity       = defaultdict(int)
+        self.dxl_current        = defaultdict(int)
         self.dxl_enable_status  = defaultdict(int)
         self.dxl_operating_mode = defaultdict(int)
+        self.dxl_error          = defaultdict(int)
 
         self.dxl_temperature = defaultdict(int)
         self.dxl_voltage     = defaultdict(int)
@@ -110,7 +118,7 @@ class RobotDataManager:
         self.dxl_derivative_gain   = defaultdict(int)
 
         self.dxl_enable_status = {'disable': 0, 'enable': 1}
-        self.dxl_operating_mode = {'torque': 0, 'velocity': 1, 'position': 3}
+        self.dxl_operating_mode = {'torque': 0, 'velocity': 1, 'position': 5}
 
         # Joint info
         self.joint_position = defaultdict(int)
@@ -140,7 +148,7 @@ class RobotDataManager:
         self.v_wf     = defaultdict(int)
         self.Jv_wf    = defaultdict(int)
         self.dJvdq_wf = defaultdict(int)
-        # self.pico_foot_contact_state = defaultdict(int)
+        self.pico_foot_contact_state = defaultdict(int)
         self.est_foot_contact_state  = defaultdict(int)
         self.est_foot_contact_force  = defaultdict(int)
         
@@ -149,6 +157,8 @@ class RobotDataManager:
         self.v_wa     = defaultdict(int)
         self.Jv_wa    = defaultdict(int)
         self.dJvdq_wa = defaultdict(int)
+
+        self.goal_p_wa = defaultdict(int)
 
         # hand state
         self.R_wh     = defaultdict(int)
@@ -159,6 +169,12 @@ class RobotDataManager:
         self.v_wh     = defaultdict(int)
         self.Jv_wh    = defaultdict(int)
         self.dJvdq_wh = defaultdict(int)
+
+        # wrist state
+        self.p_wr     = defaultdict(int)
+        self.v_wr     = defaultdict(int)
+        self.Jv_wr    = defaultdict(int)
+        self.dJvdq_wr = defaultdict(int)
 
         # head state
         self.R_wt     = np.eye(3)
@@ -176,7 +192,7 @@ class RobotDataManager:
         self.p_wc = np.zeros(3)
         self.v_wc = np.zeros(3)
 
-        # swing
+        # locomotion reference
         self.foot_phase = defaultdict(int)
         self.des_p_wa   = defaultdict(int)
         self.des_v_wa   = defaultdict(int)
@@ -184,16 +200,18 @@ class RobotDataManager:
         self.des_R_wf   = defaultdict(int)
         self.des_w_ff   = defaultdict(int)
 
-        self.last_p_wa = defaultdict(int)
-        self.goal_p_wa = defaultdict(int)
-
         self.cmd_foot_yaw_change = defaultdict(int)
 
-        self.hand_phase = defaultdict(int)
-        self.des_p_wh = defaultdict(int)
-        self.des_v_wh = defaultdict(int)
-        self.des_R_wh = defaultdict(int)
-        self.des_w_hh = defaultdict(int)
+        # manipulation reference
+        self.manipulation_mode  = defaultdict(int)
+        self.manipulation_phase = defaultdict(int)
+        self.hand_phase         = defaultdict(int)
+        self.des_p_wh           = defaultdict(int)
+        self.des_v_wh           = defaultdict(int)
+        self.des_R_wh           = defaultdict(int)
+        self.des_w_hh           = defaultdict(int)
+        self.des_arm_pose       = defaultdict(int)
+        self.des_arm_pose_rate  = defaultdict(int)
 
     def update_battery_states(self):
         """
@@ -212,10 +230,19 @@ class RobotDataManager:
 
         self.imu_acceleration    = sense_data['imu_acceleration']
         self.imu_angular_rate    = sense_data['imu_angular_rate']
+        self.imu_euler_angles    = sense_data['imu_euler_angles']
         self.imu_rotation_matrix = sense_data['imu_rotation_matrix']
 
-        # self.pico_foot_contact_state[RIGHT] = sense_data['foot_contact_state'][0, 0:3]
-        # self.pico_foot_contact_state[LEFT]  = sense_data['foot_contact_state'][1, 0:3]
+        self.pico_foot_contact_state[RIGHT] = sense_data['foot_contact_state'][0, 0:3]
+        self.pico_foot_contact_state[LEFT]  = sense_data['foot_contact_state'][1, 0:3]
+
+    # def update_visual_states(self):
+    #     """
+    #     Update visual states from shared memory
+    #     """
+    #     visual_data = MMN.VISUAL_ESTIMATION.get()
+
+    #     self.imu_euler_angles_visual = visual_data['base_euler_angles']
     
     def update_thread_states(self):
         """
@@ -238,57 +265,86 @@ class RobotDataManager:
         for key in gamepad_data:
             self.gamepad[key] = gamepad_data[key][0]
 
-    def update_locomotion_planner_states(self):
+    def update_locomotion_reference(self):
         """
-        Update locomotion planner states from shared memory
+        Update locomotion reference from shared memory
         """
-        locomotion_plan_data = MM.LOCOMOTION_PLANNER_STATE.get()
+        locomotion_reference_data = MM.LOCOMOTION_REFERENCE.get()
 
-        self.locomotion_mode  = int(locomotion_plan_data['locomotion_mode'][0])
-        self.locomotion_phase = int(locomotion_plan_data['locomotion_phase'][0])
+        self.locomotion_mode  = int(locomotion_reference_data['locomotion_mode'][0])
+        self.locomotion_phase = int(locomotion_reference_data['locomotion_phase'][0])
 
-        self.des_R_wb  = locomotion_plan_data['base_rotation_matrix']
-        self.des_w_bb  = locomotion_plan_data['base_angular_rate']
-        self.des_yaw   = locomotion_plan_data['base_heading'][0]
+        self.des_R_wb  = locomotion_reference_data['base_rotation_matrix']
+        self.des_w_bb  = locomotion_reference_data['base_angular_rate']
+        self.des_yaw   = locomotion_reference_data['base_heading'][0]
         self.des_R_yaw = MF.Rz(self.des_yaw)
-        self.des_p_wb  = locomotion_plan_data['base_position']
-        self.des_v_wb  = locomotion_plan_data['base_velocity']
-        self.des_p_wg  = locomotion_plan_data['com_position']
-        self.des_v_wg  = locomotion_plan_data['com_velocity']
+        self.des_p_wb  = locomotion_reference_data['base_position']
+        self.des_v_wb  = locomotion_reference_data['base_velocity']
+        self.des_a_wb  = locomotion_reference_data['base_acceleration']
+        self.des_p_wg  = locomotion_reference_data['com_position']
+        self.des_v_wg  = locomotion_reference_data['com_velocity']
+        self.des_a_wg  = locomotion_reference_data['com_acceleration']
 
-        self.foot_phase[RIGHT] = locomotion_plan_data['right_foot_phase'][0]
-        self.des_p_wa[RIGHT]   = locomotion_plan_data['right_ankle_position']
-        self.des_v_wa[RIGHT]   = locomotion_plan_data['right_ankle_velocity']
-        self.des_a_wa[RIGHT]   = locomotion_plan_data['right_ankle_acceleration']
-        self.des_R_wf[RIGHT]   = locomotion_plan_data['right_foot_rotation_matrix']
-        self.des_w_ff[RIGHT]   = locomotion_plan_data['right_foot_angular_rate']
-        self.last_p_wa[RIGHT]  = locomotion_plan_data['right_ankle_last_position']
-        self.goal_p_wa[RIGHT]  = locomotion_plan_data['right_ankle_goal_position']
+        self.foot_phase[RIGHT] = int(locomotion_reference_data['right_foot_phase'][0])
+        self.des_p_wa[RIGHT]   = locomotion_reference_data['right_ankle_position']
+        self.des_v_wa[RIGHT]   = locomotion_reference_data['right_ankle_velocity']
+        self.des_a_wa[RIGHT]   = locomotion_reference_data['right_ankle_acceleration']
+        self.des_R_wf[RIGHT]   = locomotion_reference_data['right_foot_rotation_matrix']
+        self.des_w_ff[RIGHT]   = locomotion_reference_data['right_foot_angular_rate']
+        self.goal_p_wa[RIGHT]  = locomotion_reference_data['right_ankle_goal_position']
 
-        self.foot_phase[LEFT]  = locomotion_plan_data['left_foot_phase'][0]
-        self.des_p_wa[LEFT]    = locomotion_plan_data['left_ankle_position']
-        self.des_v_wa[LEFT]    = locomotion_plan_data['left_ankle_velocity']
-        self.des_a_wa[LEFT]    = locomotion_plan_data['left_ankle_acceleration']
-        self.des_R_wf[LEFT]    = locomotion_plan_data['left_foot_rotation_matrix']
-        self.des_w_ff[LEFT]    = locomotion_plan_data['left_foot_angular_rate']
-        self.last_p_wa[LEFT]   = locomotion_plan_data['left_ankle_last_position']
-        self.goal_p_wa[LEFT]   = locomotion_plan_data['left_ankle_goal_position']
+        self.foot_phase[LEFT]  = int(locomotion_reference_data['left_foot_phase'][0])
+        self.des_p_wa[LEFT]    = locomotion_reference_data['left_ankle_position']
+        self.des_v_wa[LEFT]    = locomotion_reference_data['left_ankle_velocity']
+        self.des_a_wa[LEFT]    = locomotion_reference_data['left_ankle_acceleration']
+        self.des_R_wf[LEFT]    = locomotion_reference_data['left_foot_rotation_matrix']
+        self.des_w_ff[LEFT]    = locomotion_reference_data['left_foot_angular_rate']
+        self.goal_p_wa[LEFT]   = locomotion_reference_data['left_ankle_goal_position']
 
-    def update_input_states(self):
+    def update_manipulation_reference(self):
+        """
+        Update manipulation reference from shared memory
+        """
+        manipulation_reference_data = MM.MANIPULATION_REFERENCE.get()
+
+        self.manipulation_mode[RIGHT]  = int(manipulation_reference_data['right_manipulation_mode'][0])
+        self.manipulation_phase[RIGHT] = int(manipulation_reference_data['right_manipulation_phase'][0])
+        self.hand_phase[RIGHT]         = int(manipulation_reference_data['right_hand_phase'][0])
+        self.des_p_wh[RIGHT]           = manipulation_reference_data['right_hand_position']
+        self.des_v_wh[RIGHT]           = manipulation_reference_data['right_hand_velocity']
+        self.des_R_wh[RIGHT]           = manipulation_reference_data['right_hand_rotation_matrix']
+        self.des_w_hh[RIGHT]           = manipulation_reference_data['right_hand_angular_rate']
+        self.des_arm_pose[RIGHT]       = manipulation_reference_data['right_arm_pose']
+        self.des_arm_pose_rate[RIGHT]  = manipulation_reference_data['right_arm_pose_rate']
+ 
+        self.manipulation_mode[LEFT]  = int(manipulation_reference_data['left_manipulation_mode'][0])
+        self.manipulation_phase[LEFT] = int(manipulation_reference_data['left_manipulation_phase'][0])
+        self.hand_phase[LEFT]         = int(manipulation_reference_data['left_hand_phase'][0])
+        self.des_p_wh[LEFT]           = manipulation_reference_data['left_hand_position']
+        self.des_v_wh[LEFT]           = manipulation_reference_data['left_hand_velocity']
+        self.des_R_wh[LEFT]           = manipulation_reference_data['left_hand_rotation_matrix']
+        self.des_w_hh[LEFT]           = manipulation_reference_data['left_hand_angular_rate']
+        self.des_arm_pose[LEFT]       = manipulation_reference_data['left_arm_pose']
+        self.des_arm_pose_rate[LEFT]  = manipulation_reference_data['left_arm_pose_rate']
+
+    def update_command_states(self):
         """
         Update user input states from shared memory
         """
-        input_data = MM.USER_COMMAND.get()
+        command_data = MM.USER_COMMAND.get()
 
-        self.cmd_mode                   = int(input_data['locomotion_mode'][0])
-        self.cmd_velocity               = np.copy(input_data['horizontal_velocity'])
-        self.cmd_yaw_rate               = input_data['yaw_rate'][0]
-        self.cmd_p_wg_change            = input_data['com_position_change']
-        self.cmd_euler_ang_change       = input_data['base_euler_angle_change']
-        self.cmd_R_wb_change            = MF.Rz(self.cmd_euler_ang_change[2]) @ MF.Ry(self.cmd_euler_ang_change[1]) @ MF.Rx(self.cmd_euler_ang_change[0])
-        self.cmd_foot_yaw_change[RIGHT] = input_data['right_foot_yaw_change'][0]
-        self.cmd_foot_yaw_change[LEFT]  = input_data['left_foot_yaw_change'][0]
-        self.cmd_cop_clearance_change   = input_data['cop_clearance_change']
+        self.cmd_mode                   = int(command_data['locomotion_mode'][0])
+        self.cmd_velocity               = np.copy(command_data['horizontal_velocity'])
+        self.cmd_yaw_rate               = command_data['yaw_rate'][0]
+        self.cmd_p_wg_change            = command_data['com_position_change']
+        self.cmd_euler_angle_change     = command_data['base_euler_angle_change']
+        self.cmd_R_wb_change            = MF.Rz(self.cmd_euler_angle_change[2]) @ MF.Ry(self.cmd_euler_angle_change[1]) @ MF.Rx(self.cmd_euler_angle_change[0])
+        self.cmd_foot_yaw_change[RIGHT] = command_data['right_foot_yaw_change'][0]
+        self.cmd_foot_yaw_change[LEFT]  = command_data['left_foot_yaw_change'][0]
+        self.cmd_cop_clearance_change   = command_data['cop_clearance_change']
+        self.cmd_posture                = int(command_data['posture'][0])
+        self.cmd_grip                   = int(command_data['grip'][0])
+        # self.cmd_grip_goal              = command_data['grip_goal']
 
     def update_base_states(self):
         """
@@ -303,6 +359,11 @@ class RobotDataManager:
         self.w_bb  = base_data['base_angular_rate']
         self.yaw   = base_data['base_heading'][0]
         self.R_yaw = MF.Rz(self.yaw)
+
+        self.Jw_bb    = base_data['base_Jw']
+        self.dJwdq_bb = base_data['base_dJwdq']
+        self.Jv_wb    = base_data['base_Jv']
+        self.dJvdq_wb = base_data['base_dJvdq']
 
     def update_com_states(self):
         """
@@ -408,6 +469,28 @@ class RobotDataManager:
         self.Jv_wh[LEFT]    = left_hand_data['left_hand_Jv']
         self.dJvdq_wh[LEFT] = left_hand_data['left_hand_dJvdq']
 
+    def update_right_wrist_states(self):
+        """
+        Update right wrist states from shared memory
+        """
+        right_wrist_data = MM.RIGHT_WRIST_STATE.get()
+
+        self.p_wr[RIGHT]     = right_wrist_data['right_wrist_position']
+        self.v_wr[RIGHT]     = right_wrist_data['right_wrist_velocity']
+        self.Jv_wr[RIGHT]    = right_wrist_data['right_wrist_Jv']
+        self.dJvdq_wr[RIGHT] = right_wrist_data['right_wrist_dJvdq']
+
+    def update_left_wrist_states(self):
+        """
+        Update left wrist states from shared memory
+        """
+        left_wrist_data = MM.LEFT_WRIST_STATE.get()
+
+        self.p_wr[LEFT]     = left_wrist_data['left_wrist_position']
+        self.v_wr[LEFT]     = left_wrist_data['left_wrist_velocity']
+        self.Jv_wr[LEFT]    = left_wrist_data['left_wrist_Jv']
+        self.dJvdq_wr[LEFT] = left_wrist_data['left_wrist_dJvdq']
+
     def update_head_states(self):
         """
         Update head states from shared memory
@@ -433,24 +516,84 @@ class RobotDataManager:
         self.w_cc = head_camera_data['head_camera_angular_rate']
         self.p_wc = head_camera_data['head_camera_position']
         self.v_wc = head_camera_data['head_camera_velocity']
+        
+    def update_bear_states(self, chains):
+        """
+        Update BEAR states from shared memory
+        """
+        if CHAIN_LEG_R in chains:
+            right_leg_data = MM.RIGHT_LEG_BEAR_STATE.get()
+            for idx, bear_id in enumerate(LEG_R_BEAR_ID_LIST):
+                self.bear_position[bear_id]    = right_leg_data['bear_positions'][idx]
+                self.bear_velocity[bear_id]    = right_leg_data['bear_velocities'][idx]
+                self.bear_current[bear_id]     = right_leg_data['bear_currents'][idx]
+                self.bear_temperature[bear_id] = right_leg_data['bear_temperatures'][idx]
+                self.bear_voltage[bear_id]     = right_leg_data['bear_voltages'][idx]
+                self.bear_error[bear_id]       = right_leg_data['bear_errors'][idx]
 
-    # def update_robot_states(self):
-    #     """
-    #     Update robot states from shared memory
-    #     """
-    #     self.update_base_states()
-    #     self.update_com_states()
+        if CHAIN_LEG_L in chains:
+            left_leg_data = MM.LEFT_LEG_BEAR_STATE.get()
+            for idx, bear_id in enumerate(LEG_L_BEAR_ID_LIST):
+                self.bear_position[bear_id]    = left_leg_data['bear_positions'][idx]
+                self.bear_velocity[bear_id]    = left_leg_data['bear_velocities'][idx]
+                self.bear_current[bear_id]     = left_leg_data['bear_currents'][idx]
+                self.bear_temperature[bear_id] = left_leg_data['bear_temperatures'][idx]
+                self.bear_voltage[bear_id]     = left_leg_data['bear_voltages'][idx]
+                self.bear_error[bear_id]       = left_leg_data['bear_errors'][idx]
+        
+        if CHAIN_ARM_R in chains:
+            right_arm_data = MM.RIGHT_ARM_BEAR_STATE.get()
+            for idx, bear_id in enumerate(ARM_R_BEAR_ID_LIST):
+                self.bear_position[bear_id]    = right_arm_data['bear_positions'][idx]
+                self.bear_velocity[bear_id]    = right_arm_data['bear_velocities'][idx]
+                self.bear_current[bear_id]     = right_arm_data['bear_currents'][idx]
+                self.bear_temperature[bear_id] = right_arm_data['bear_temperatures'][idx]
+                self.bear_voltage[bear_id]     = right_arm_data['bear_voltages'][idx]
+                self.bear_error[bear_id]       = right_arm_data['bear_errors'][idx]
+        
+        if CHAIN_ARM_L in chains:
+            left_arm_data = MM.LEFT_ARM_BEAR_STATE.get()
+            for idx, bear_id in enumerate(ARM_L_BEAR_ID_LIST):
+                self.bear_position[bear_id]    = left_arm_data['bear_positions'][idx]
+                self.bear_velocity[bear_id]    = left_arm_data['bear_velocities'][idx]
+                self.bear_current[bear_id]     = left_arm_data['bear_currents'][idx]
+                self.bear_temperature[bear_id] = left_arm_data['bear_temperatures'][idx]
+                self.bear_voltage[bear_id]     = left_arm_data['bear_voltages'][idx]
+                self.bear_error[bear_id]       = left_arm_data['bear_errors'][idx]
+        
+        if CHAIN_HEAD in chains:
+            head_data = MM.HEAD_BEAR_STATE.get()
+            for idx, bear_id in enumerate(HEAD_BEAR_ID_LIST):
+                self.bear_position[bear_id]    = head_data['bear_positions'][idx]
+                self.bear_velocity[bear_id]    = head_data['bear_velocities'][idx]
+                self.bear_current[bear_id]     = head_data['bear_currents'][idx]
+                self.bear_temperature[bear_id] = head_data['bear_temperatures'][idx]
+                self.bear_voltage[bear_id]     = head_data['bear_voltages'][idx]
+                self.bear_error[bear_id]       = head_data['bear_errors'][idx]
 
-    #     self.update_right_foot_states()
-    #     self.update_left_foot_states()
+    def update_dxl_states(self, chains):
+        """
+        Update DXL states from shared memory
+        """
+        if CHAIN_HAND_R in chains:
+            right_hand_data = MM.RIGHT_HAND_DXL_STATE.get()
+            for idx, dxl_id in enumerate(HAND_R_DXL_ID_LIST):
+                self.dxl_position[dxl_id]    = right_hand_data['dxl_positions'][idx]
+                self.dxl_velocity[dxl_id]    = right_hand_data['dxl_velocities'][idx]
+                self.dxl_current[dxl_id]     = right_hand_data['dxl_currents'][idx]
+                self.dxl_temperature[dxl_id] = right_hand_data['dxl_temperatures'][idx]
+                self.dxl_voltage[dxl_id]     = right_hand_data['dxl_voltages'][idx]
+                self.dxl_error[dxl_id]       = right_hand_data['dxl_errors'][idx]
 
-    #     self.update_right_ankle_states()
-    #     self.update_left_ankle_states()
-
-    #     self.update_right_hand_states()
-    #     self.update_left_hand_states()
-
-    #     self.update_head_states()
+        if CHAIN_HAND_L in chains:
+            left_hand_data = MM.LEFT_HAND_DXL_STATE.get()
+            for idx, dxl_id in enumerate(HAND_L_DXL_ID_LIST):
+                self.dxl_position[dxl_id]    = left_hand_data['dxl_positions'][idx]
+                self.dxl_velocity[dxl_id]    = left_hand_data['dxl_velocities'][idx]
+                self.dxl_current[dxl_id]     = left_hand_data['dxl_currents'][idx]
+                self.dxl_temperature[dxl_id] = left_hand_data['dxl_temperatures'][idx]
+                self.dxl_voltage[dxl_id]     = left_hand_data['dxl_voltages'][idx]
+                self.dxl_error[dxl_id]       = left_hand_data['dxl_errors'][idx]
 
     def update_joint_states(self, chains):
         """
@@ -462,9 +605,6 @@ class RobotDataManager:
                 self.joint_position[joint_id] = right_leg_data['joint_positions'][idx]
                 self.joint_velocity[joint_id] = right_leg_data['joint_velocities'][idx]
                 self.joint_torque[joint_id]   = right_leg_data['joint_torques'][idx]
-            for idx, bear_id in enumerate(LEG_R_BEAR_ID_LIST):
-                self.bear_temperature[bear_id] = right_leg_data['bear_temperatures'][idx]
-                self.bear_voltage[bear_id]     = right_leg_data['bear_voltages'][idx]
 
         if CHAIN_LEG_L in chains:
             left_leg_data = MM.LEFT_LEG_JOINT_STATE.get()
@@ -472,9 +612,6 @@ class RobotDataManager:
                 self.joint_position[joint_id] = left_leg_data['joint_positions'][idx]
                 self.joint_velocity[joint_id] = left_leg_data['joint_velocities'][idx]
                 self.joint_torque[joint_id]   = left_leg_data['joint_torques'][idx]
-            for idx, bear_id in enumerate(LEG_L_BEAR_ID_LIST):
-                self.bear_temperature[bear_id] = left_leg_data['bear_temperatures'][idx]
-                self.bear_voltage[bear_id]     = left_leg_data['bear_voltages'][idx]
         
         if CHAIN_ARM_R in chains:
             right_arm_data = MM.RIGHT_ARM_JOINT_STATE.get()
@@ -482,9 +619,6 @@ class RobotDataManager:
                 self.joint_position[joint_id] = right_arm_data['joint_positions'][idx]
                 self.joint_velocity[joint_id] = right_arm_data['joint_velocities'][idx]
                 self.joint_torque[joint_id]   = right_arm_data['joint_torques'][idx]
-            for idx, bear_id in enumerate(ARM_R_BEAR_ID_LIST):
-                self.bear_temperature[bear_id] = right_arm_data['bear_temperatures'][idx]
-                self.bear_voltage[bear_id]     = right_arm_data['bear_voltages'][idx]
         
         if CHAIN_ARM_L in chains:
             left_arm_data = MM.LEFT_ARM_JOINT_STATE.get()
@@ -492,9 +626,6 @@ class RobotDataManager:
                 self.joint_position[joint_id] = left_arm_data['joint_positions'][idx]
                 self.joint_velocity[joint_id] = left_arm_data['joint_velocities'][idx]
                 self.joint_torque[joint_id]   = left_arm_data['joint_torques'][idx]
-            for idx, bear_id in enumerate(ARM_L_BEAR_ID_LIST):
-                self.bear_temperature[bear_id] = left_arm_data['bear_temperatures'][idx]
-                self.bear_voltage[bear_id]     = left_arm_data['bear_voltages'][idx]
         
         if CHAIN_HEAD in chains:
             head_data = MM.HEAD_JOINT_STATE.get()
@@ -502,9 +633,6 @@ class RobotDataManager:
                 self.joint_position[joint_id] = head_data['joint_positions'][idx]
                 self.joint_velocity[joint_id] = head_data['joint_velocities'][idx]
                 self.joint_torque[joint_id]   = head_data['joint_torques'][idx]
-            for idx, bear_id in enumerate(HEAD_BEAR_ID_LIST):
-                self.bear_temperature[bear_id] = head_data['bear_temperatures'][idx]
-                self.bear_voltage[bear_id]     = head_data['bear_voltages'][idx]
 
         if CHAIN_HAND_R in chains:
             right_hand_data = MM.RIGHT_HAND_JOINT_STATE.get()
@@ -512,9 +640,6 @@ class RobotDataManager:
                 self.joint_position[joint_id] = right_hand_data['joint_positions'][idx]
                 self.joint_velocity[joint_id] = right_hand_data['joint_velocities'][idx]
                 self.joint_torque[joint_id]   = right_hand_data['joint_torques'][idx]
-            for idx, dxl_id in enumerate(HAND_R_DXL_ID_LIST):
-                self.dxl_temperature[dxl_id] = right_hand_data['dxl_temperatures'][idx]
-                self.dxl_voltage[dxl_id]     = right_hand_data['dxl_voltages'][idx]
 
         if CHAIN_HAND_L in chains:
             left_hand_data = MM.LEFT_HAND_JOINT_STATE.get()
@@ -522,9 +647,6 @@ class RobotDataManager:
                 self.joint_position[joint_id] = left_hand_data['joint_positions'][idx]
                 self.joint_velocity[joint_id] = left_hand_data['joint_velocities'][idx]
                 self.joint_torque[joint_id]   = left_hand_data['joint_torques'][idx]
-            for idx, dxl_id in enumerate(HAND_L_DXL_ID_LIST):
-                self.dxl_temperature[dxl_id] = left_hand_data['dxl_temperatures'][idx]
-                self.dxl_voltage[dxl_id]     = left_hand_data['dxl_voltages'][idx]
 
     def update_joint_commands(self, chains):
         """
@@ -765,6 +887,53 @@ class RobotDataManager:
         
         # cprint("IK Infeasible!", 'yellow')
         return q0
+
+    def solve_hand_IK(self, arm, location, R, p, q0=None, q02=None, verbose=False):
+        """
+        Solve arm inverse kinematics
+        """
+        if arm in ['right', +1]:
+            arm = +1
+            joint_id_list = ARM_R_JOINT_ID_LIST
+            msg_val = "RIGHT"
+        elif arm in ['left', -1]:
+            arm = -1
+            joint_id_list = ARM_L_JOINT_ID_LIST
+            msg_val = "LEFT"
+
+        if location in ['wrist', 0]:
+            option = 0
+        elif location in ['hand', 0]:
+            option = 1
+
+        if q0 is None:
+            q0 = np.zeros(7)
+        
+        if q02 is None:
+            q02 = 1.40
+            
+        q, error = KIN.hand_IK(arm, option, R, p, q0, q02)
+
+        if error == 4:
+            if verbose:
+                cprint(msg_val+" ELBOW PITCH No Solution! IK Out of Workspace!", 'yellow')
+            q = np.array(q0)
+        elif error == 2:
+            if verbose:
+                cprint(msg_val+" SHOULDER ROLL No Solution! IK Out of Workspace!", 'yellow')
+            q = np.array(q0)
+        else:
+            if error == 46:
+                if verbose:
+                    cprint(msg_val+" ELBOW YAW & WRIST YAW SINGULARITY!", 'yellow')
+                
+            for idx, joint_id in enumerate(joint_id_list):
+                if q[idx] < JOINT[JOINT_POSITION_LIMIT][joint_id][0] or q[idx] > JOINT[JOINT_POSITION_LIMIT][joint_id][1]:
+                    if verbose:
+                        cprint(msg_val+" Joint "+str(idx)+" Exceeds Position Limit!", 'yellow')
+                    q = np.array(q0)
+        
+        return q, error
     
     def thread_issue(self, thread_name=None):
         """
@@ -888,16 +1057,20 @@ class RobotDataManager:
             cprint("Estimation Thread Error! Terminate Now!", 'red')
             error = True
         
-        if self.thread_state['low_level'][0] == 2:
-            cprint("Low-Level Thread Error! Terminate Now!", 'red')
+        if self.thread_state['control'][0] == 2:
+            cprint("Control Thread Error! Terminate Now!", 'red')
             error = True
         
-        if self.thread_state['high_level'][0] == 2:
-            cprint("High-Level Thread Error! Terminate Now!", 'red')
+        if self.thread_state['locomotion'][0] == 2:
+            cprint("Locomotion Thread Error! Terminate Now!", 'red')
             error = True
-        
-        # if self.thread_state['top_level'][0] == 2:
-        #     cprint("Top-Level Thread Error! Terminate Now!", 'red')
+
+        # if self.thread_state['manipulation'][0] == 2:
+        #     cprint("Manipulation Thread Error! Terminate Now!", 'red')
+        #     error = True
+                
+        # if self.thread_state['command'][0] == 2:
+        #     cprint("Command Thread Error! Terminate Now!", 'red')
         #     error = True
         
         # if self.thread_state['posture'][0] == 2:
@@ -912,21 +1085,46 @@ class RobotDataManager:
         
         return error
     
-    def get_time(self):
-        return self.get_system_time() - self.start_time
+    def get_time(self, sim=None):
+        return self.get_system_time(sim) - self.start_time
     
-    def delay_time(self, t):
-        t0 = self.get_system_time()
-        while self.get_system_time() - t0 < t:
-            pass
+    def delay_time(self, T, sim=None):
+        # t0 = self.get_system_time(sim)
+        # t = 0
+        # while T - t > 1e-5:
+        #     t = self.get_system_time(sim) - t0
+        
+        # t0 = self.get_system_time(sim)
+        # t = 0
+        # while T - t > 1e-5:
+        #     # if T - t > 0.00006:
+        #     #     time.sleep(0.0000055)
+        #     if T - t > 0.0001:
+        #         time.sleep(0.0000455)
+        #     # if T - t > 0.0002:
+        #     #     time.sleep(0.0001455)
+        #     t = self.get_system_time(sim) - t0
 
-    def get_system_time(self):
-        if self.simulation:
+        t0 = self.get_system_time(sim)
+        time.sleep(max(0, T - 0.00043266289009842715) / 1.0008508226963921)
+        # time.sleep(max(0, x - 0.00048216354813203225) / 1.0007919682291564)
+        t = self.get_system_time(sim) - t0
+        while T - t > 1e-5:  # resolution +/- 1e-5
+            if T - t > 0.00015:
+                time.sleep(0.00001)
+            t = self.get_system_time(sim) - t0
+
+        # print(t)
+
+    def get_system_time(self, sim=None):
+        if sim is None:
+            sim = self.simulation
+
+        if sim:
             simulation_data = MM.SIMULATION_STATE.get()
             return simulation_data['time'][0]
         else:
             return time.perf_counter()
-            # return time.time()
     
     @staticmethod
     def stop_threading():

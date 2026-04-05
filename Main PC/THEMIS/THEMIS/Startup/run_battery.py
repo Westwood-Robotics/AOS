@@ -1,11 +1,11 @@
 #!usr/bin/env python
 __author__    = "Westwood Robotics Corporation"
 __email__     = "info@westwoodrobotics.io"
-__copyright__ = "Copyright 2025 Westwood Robotics Corporation"
+__copyright__ = "Copyright 2026 Westwood Robotics Corporation"
 __date__      = "March 5, 2025"
 __update__    = "August 25, 2025"
 __project__   = "AOS"
-__version__   = "0.1.0"
+__version__   = "0.2.4"
 __status__    = "Production"
 
 '''
@@ -13,6 +13,7 @@ Script for communication with battery
 '''
 
 import time
+import traceback
 import numpy as np
 import Setting.robot_data as RDS
 import Startup.memory_manager as MM
@@ -55,8 +56,10 @@ def main_loop():
         if loop_elapsed_time > loop_duration * 1.5:
             cprint("Delayed " + str(1e3 * (loop_elapsed_time - loop_duration))[0:5] + " ms", 'yellow')
         elif loop_elapsed_time < loop_duration:
-            while time.perf_counter() - loop_start_time < loop_duration:
-                pass
+            # while time.perf_counter() - loop_start_time < loop_duration:
+            #     pass
+
+            time.sleep(max(0, loop_duration - loop_elapsed_time - 5e-5))
 
 
 if __name__ == '__main__':
@@ -70,7 +73,7 @@ if __name__ == '__main__':
         cprint("THREAD STOPPED PEACEFULLY!", 'light_grey')
         MM.THREAD_STATE.set({'battery': np.array([0])}, opt='update')  # thread is stopped
     except (Exception, KeyboardInterrupt) as error:
-        print(error)
+        traceback.print_exc()
         cprint("THREAD IN ERROR! TERMINATE NOW!", 'red')
         MM.THREAD_STATE.set({'battery': np.array([2])}, opt='update')  # thread in error
     finally:

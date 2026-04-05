@@ -5,8 +5,8 @@ struct GamepadData {
     int8_t X;
     int8_t LS;
     int8_t RS;
-    int8_t LS2;  
-    int8_t RS2; 
+    int8_t LS2;
+    int8_t RS2;
     int8_t BK;
     int8_t ST;
     int8_t LZ;
@@ -15,6 +15,10 @@ struct GamepadData {
     int8_t D;
     int8_t L;
     int8_t R;
+    int8_t STAND;
+    int8_t WALK;
+    int8_t NAVIGATION;
+    int8_t MANIPULATION;
 
     float LX;
     float LY;

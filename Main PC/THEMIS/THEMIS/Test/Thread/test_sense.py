@@ -1,11 +1,11 @@
 #!usr/bin/env python
 __author__    = "Westwood Robotics Corporation"
 __email__     = "info@westwoodrobotics.io"
-__copyright__ = "Copyright 2025 Westwood Robotics Corporation"
+__copyright__ = "Copyright 2026 Westwood Robotics Corporation"
 __date__      = "November 10, 2023"
 __update__    = "August 25, 2025"
 __project__   = "AOS"
-__version__   = "0.1.0"
+__version__   = "0.2.4"
 __status__    = "Production"
 
 '''
@@ -31,12 +31,13 @@ if __name__ == '__main__':
         print()
         print("   Acceleration: {:+.2f} {:+.2f} {:+.2f}".format(Themis.imu_acceleration[0], Themis.imu_acceleration[1], Themis.imu_acceleration[2]))
         print("   Angular Rate: {:+.2f} {:+.2f} {:+.2f}".format(Themis.imu_angular_rate[0], Themis.imu_angular_rate[1], Themis.imu_angular_rate[2]))
+        print("   Euler Angles: {:+.2f} {:+.2f} {:+.2f}".format(Themis.imu_euler_angles[0], Themis.imu_euler_angles[1], Themis.imu_euler_angles[2]))
         print("Rotation Vector: {:+.2f} {:+.2f} {:+.2f}".format(rotation_vector[0], rotation_vector[1], rotation_vector[2]))
         print("    Orientation: {:+.2f} {:+.2f} {:+.2f}".format(Themis.imu_rotation_matrix[0, 0], Themis.imu_rotation_matrix[0, 1], Themis.imu_rotation_matrix[0, 2]))
         print("                 {:+.2f} {:+.2f} {:+.2f}".format(Themis.imu_rotation_matrix[1, 0], Themis.imu_rotation_matrix[1, 1], Themis.imu_rotation_matrix[1, 2]))
         print("                 {:+.2f} {:+.2f} {:+.2f}".format(Themis.imu_rotation_matrix[2, 0], Themis.imu_rotation_matrix[2, 1], Themis.imu_rotation_matrix[2, 2]))
         print()
-        for _ in range(10):
+        for _ in range(11):
             print("\033[1A", end="\x1b[2K")
 
         time.sleep(0.01)

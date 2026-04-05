@@ -1,17 +1,19 @@
 #!usr/bin/env python
 __author__    = "Westwood Robotics Corporation"
 __email__     = "info@westwoodrobotics.io"
-__copyright__ = "Copyright 2025 Westwood Robotics Corporation"
+__copyright__ = "Copyright 2026 Westwood Robotics Corporation"
 __date__      = "November 10, 2023"
 __update__    = "August 25, 2025"
 __project__   = "AOS"
-__version__   = "0.1.0"
+__version__   = "0.2.4"
 __status__    = "Production"
 
 '''
 Script for communication with IMU and pico
 '''
 
+import time
+import traceback
 import numpy as np
 import Setting.robot_data as RDS
 import Startup.memory_manager as MM
@@ -24,7 +26,7 @@ from Library.THEMIS_SENSE.IMU  import Manager as imu_sense_manager
 def main_loop():
     Themis = RDS.RobotDataManager()
 
-    loop_freq     = 2000
+    loop_freq     = 1000
     loop_duration = 1. / loop_freq
 
     check_thread_frequency = 10
@@ -66,6 +68,7 @@ def main_loop():
                         error_count += 1
                         break
             except:
+                traceback.print_exc()
                 data_error = True
                 error_count += 1
 
@@ -76,8 +79,8 @@ def main_loop():
                     filtered_omega[idx] = MF.exp_filter(filtered_omega[idx], ism.base_angular_rate[idx], 0.10)
                 sense_data = {'imu_acceleration':    filtered_accel,
                               'imu_angular_rate':    filtered_omega,
-                              'imu_rotation_matrix': ism.base_rotation_matrix
-                             }
+                              'imu_euler_angles':    ism.base_euler_angles,
+                              'imu_rotation_matrix': ism.base_rotation_matrix}
                 MM.SENSE_STATE.set(sense_data)
         else:
             error_count += error_threshold / loop_freq / 0.1  # error if no data in 0.1 seconds
@@ -92,25 +95,19 @@ def main_loop():
         if loop_elapsed_time > loop_duration * 1.5:
             cprint("Delayed " + str(1e3 * (loop_elapsed_time - loop_duration))[0:5] + " ms", 'yellow')
         elif loop_elapsed_time < loop_duration:
-            while Themis.get_time() - loop_start_time < loop_duration:
-                pass
+            # time.sleep(max(0, loop_duration - loop_elapsed_time - 5e-5))
+            Themis.delay_time(loop_duration - loop_elapsed_time, sim=False)
 
 
 if __name__ == '__main__':
-    # setup
     try:
-        ism = imu_sense_manager.IMUSenseManager(port='/dev/ttyACM0', baudrate=IMU_BAUDRATE)
-    except:
-        ism = imu_sense_manager.IMUSenseManager(port='/dev/ttyACM1', baudrate=IMU_BAUDRATE)
-
-    # run
-    try:
+        ism = imu_sense_manager.IMUSenseManager(port=IMU_PORT, baudrate=IMU_BAUDRATE)
         main_loop()
     except RDS.THREAD_STOP:
         cprint("THREAD STOPPED PEACEFULLY!", 'light_grey')
         MM.THREAD_STATE.set({'sense': np.array([0])}, opt='update')  # thread is stopped
     except (Exception, KeyboardInterrupt) as error:
-        print(error)
+        traceback.print_exc()
         cprint("THREAD IN ERROR! TERMINATE NOW!", 'red')
         MM.THREAD_STATE.set({'sense': np.array([2])}, opt='update')  # thread in error
     finally:

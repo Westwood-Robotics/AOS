@@ -2,11 +2,11 @@
 << 'COMMENT'
 __author__    = "Westwood Robotics Corporation"
 __email__     = "info@westwoodrobotics.io"
-__copyright__ = "Copyright 2025 Westwood Robotics Corporation"
+__copyright__ = "Copyright 2026 Westwood Robotics Corporation"
 __date__      = "November 18, 2023"
 __update__    = "August 25, 2025"
 __project__   = "AOS"
-__version__   = "0.1.0"
+__version__   = "0.2.4"
 __status__    = "Production"
 COMMENT
 
@@ -45,6 +45,15 @@ pkill screen
 sleep 0.1s
 screen -dmS themis
 
+# manipulation startup
+Play/Manipulation/startup_setup.sh
+
+# navigation startup
+Play/Navigation/startup_setup.sh
+
+# ui startup
+Play/UI/startup_setup.sh
+
 # create a window named 'gamepad'
 if [ $gamepad = "True" ]
 then
@@ -81,14 +90,23 @@ screen -S themis -X screen -t sense
 # create a window named 'estimation'
 screen -S themis -X screen -t estimation
 
-# create a window named 'low_level'
-screen -S themis -X screen -t low_level
+# create a window named 'control'
+screen -S themis -X screen -t control
 
-# create a window named 'high_level'
-screen -S themis -X screen -t high_level
+# create a window named 'locomotion'
+screen -S themis -X screen -t locomotion
 
-# create a window named 'top_level'
-screen -S themis -X screen -t top_level
+# create a window named 'manipulation'
+screen -S themis -X screen -t manipulation
+
+# create a window named 'command'
+screen -S themis -X screen -t command
+
+# create a window named 'data'
+screen -S themis -X screen -t data
+
+# create a window named 'posture'
+screen -S themis -X screen -t posture
 
 # create a window named 'battery'
 screen -S themis -X screen -t battery
@@ -99,7 +117,9 @@ echo ''
 # create a window named 'auxiliary'
 screen -S themis -X screen -t auxiliary
 
-# navigation startup
-Play/Navigation/startup_setup.sh
+sleep 5s
 
-sleep 1s
+# firefox
+killall firefox
+
+exit 0

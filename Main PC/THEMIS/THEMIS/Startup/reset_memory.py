@@ -1,11 +1,11 @@
 #!usr/bin/env python
 __author__    = "Westwood Robotics Corporation"
 __email__     = "info@westwoodrobotics.io"
-__copyright__ = "Copyright 2025 Westwood Robotics Corporation"
+__copyright__ = "Copyright 2026 Westwood Robotics Corporation"
 __date__      = "November 10, 2023"
-__update__    = "August 25, 2025"
+__update__    = "November 7, 2025"
 __project__   = "AOS"
-__version__   = "0.1.0"
+__version__   = "0.2.4"
 __status__    = "Production"
 
 '''
@@ -22,8 +22,27 @@ except:
     time.sleep(1)
     import Startup.memory_manager as MM
 
+try:
+    import Play.Navigation.memory_manager as MMN
+except:
+    import os
+    import time
+    os.system("python3 -m Play.Navigation.memory_manager")
+    time.sleep(1)
+    import Play.Navigation.memory_manager as MMN
+
+try:
+    import Play.Manipulation.memory_manager as MMM
+except:
+    import os
+    import time
+    os.system("python3 -m Play.Manipulation.memory_manager")
+    time.sleep(1)
+    import Play.Manipulation.memory_manager as MMM
+
 
 if __name__ == '__main__':
+    # 
     MEMORY_SEGMENT_RESET_LIST = MM.MEMORY_SEGMENT_LIST.copy()
     MEMORY_SEGMENT_RESET_LIST.remove(MM.THREAD_STATE)
     
@@ -40,6 +59,17 @@ if __name__ == '__main__':
                          'dxl_left_hand':  np.zeros(1),
                          'sense':          np.zeros(1),
                          'estimation':     np.zeros(1),
-                         'low_level':      np.zeros(1),
-                         'high_level':     np.zeros(1),
-                         'top_level':      np.zeros(1)}, opt='update')
+                         'control':        np.zeros(1),
+                         'locomotion':     np.zeros(1),
+                         'manipulation':   np.zeros(1),
+                         'command':        np.zeros(1)}, opt='update')
+    
+    # navigation
+    NAVIGATION_MEMORY_SEGMENT_RESET_LIST = MMN.MEMORY_SEGMENT_LIST.copy()
+    for mem_seg in NAVIGATION_MEMORY_SEGMENT_RESET_LIST:
+        mem_seg.set(opt='default')
+
+    # manipulation
+    MANIPULATION_MEMORY_SEGMENT_RESET_LIST = MMM.MEMORY_SEGMENT_LIST.copy()
+    for mem_seg in MANIPULATION_MEMORY_SEGMENT_RESET_LIST:
+        mem_seg.set(opt='default')

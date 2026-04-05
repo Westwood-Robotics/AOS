@@ -1,11 +1,11 @@
 #!usr/bin/env python
 __author__    = "Westwood Robotics Corporation"
 __email__     = "info@westwoodrobotics.io"
-__copyright__ = "Copyright 2025 Westwood Robotics Corporation"
+__copyright__ = "Copyright 2026 Westwood Robotics Corporation"
 __date__      = "February 21, 2025"
 __update__    = "August 25, 2025"
 __project__   = "AOS"
-__version__   = "0.1.0"
+__version__   = "0.2.4"
 __status__    = "Production"
 
 '''
@@ -38,7 +38,7 @@ class DXLActuatorManager():
 
         # DXL parameters
         self.enable_status  = {'disable': 0, 'enable': 1}
-        self.operating_mode = {'torque': 0, 'velocity': 1, 'position': 3}
+        self.operating_mode = {'torque': 0, 'velocity': 1, 'position': 3, 'current-based position': 5}
         self.error_status   = {'Input Voltage': 0, 'Overheat': 2, 'Electrical Shock': 4, 'Overload': 5}
 
     def open_port(self):
@@ -47,6 +47,9 @@ class DXLActuatorManager():
 
         self.port_handler.openPort()
         self.port_handler.setBaudRate(self.baudrate)
+    
+    def close_port(self):
+        self.port_handler.closePort()
         
     def decode_error(self, error_code):
         """

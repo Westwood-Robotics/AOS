@@ -2,11 +2,11 @@
 << 'COMMENT'
 __author__    = "Westwood Robotics Corporation"
 __email__     = "info@westwoodrobotics.io"
-__copyright__ = "Copyright 2025 Westwood Robotics Corporation"
+__copyright__ = "Copyright 2026 Westwood Robotics Corporation"
 __date__      = "November 29, 2023"
 __update__    = "August 25, 2025"
 __project__   = "AOS"
-__version__   = "0.1.0"
+__version__   = "0.2.4"
 __status__    = "Production"
 COMMENT
 
@@ -33,9 +33,13 @@ do
   screen -S themis -p dxl_left_hand  -X stuff '^C'
   screen -S themis -p sense          -X stuff '^C'
   screen -S themis -p estimation     -X stuff '^C'
-  screen -S themis -p low_level      -X stuff '^C'
-  screen -S themis -p high_level     -X stuff '^C'
-  screen -S themis -p top_level      -X stuff '^C'
+  screen -S themis -p control        -X stuff '^C'
+  screen -S themis -p locomotion     -X stuff '^C'
+  screen -S themis -p grasp          -X stuff '^C'
+  screen -S themis -p manipulation   -X stuff '^C'
+  screen -S themis -p command        -X stuff '^C'
+  screen -S themis -p data           -X stuff '^C'
+  screen -S themis -p posture        -X stuff '^C'
   screen -S themis -p auxiliary      -X stuff '^C'
   screen -S themis -p zed            -X stuff '^C'
   sleep 0.1s
@@ -43,12 +47,6 @@ done
 
 # reset thread status
 screen -S themis -p sense -X stuff 'python3 -m Startup.reset_memory^M'
-
-sleep 1s
-
-screen -S themis -p zed -X stuff 'source ~/.bashrc && ros2 run shared_memory_publisher shared_memory_publisher_node^M'
-
-sleep 3s
 
 # run_bear
 echo $'\e[31mATTENTION: Press ENTER to start BEAR control! BEAR LED will be on!\e[0m'
@@ -60,7 +58,7 @@ screen -S themis -p bear_left_arm   -X stuff 'python3 -m Startup.run_bear^M'
 screen -S themis -p bear_head       -X stuff 'python3 -m Startup.run_bear^M'
 screen -S themis -p dxl_right_hand  -X stuff 'python3 -m Startup.run_dxl^M'
 screen -S themis -p dxl_left_hand   -X stuff 'python3 -m Startup.run_dxl^M'
-sleep 2s
+sleep 1s
 screen -S themis -p bear_right_leg  -X stuff 'rl^M'
 screen -S themis -p bear_left_leg   -X stuff 'll^M'
 screen -S themis -p bear_right_arm  -X stuff 'ra^M'
@@ -68,7 +66,7 @@ screen -S themis -p bear_left_arm   -X stuff 'la^M'
 screen -S themis -p bear_head       -X stuff 'h^M'
 screen -S themis -p dxl_right_hand  -X stuff 'rh^M'
 screen -S themis -p dxl_left_hand   -X stuff 'lh^M'
-sleep 1s
+sleep 2s
 echo '====== Actuator Control Online ======'
 echo ''
 
@@ -80,7 +78,7 @@ sleep 2s
 echo '====== THEMIS Initialized ======'
 echo ''
 
-# run_sense
+# sense
 echo $'\e[31mATTENTION: Place THEMIS on the ground! Press ENTER to start THEMIS sense!\e[0m'
 kill -19 $(pgrep bootup)
 screen -S themis -p sense -X stuff 'python3 -m Startup.run_sense^M'
@@ -88,7 +86,7 @@ sleep 1s
 echo '====== THEMIS Sense Online ======'
 echo ''
 
-# run_estimation
+# estimation
 echo $'\e[31mATTENTION: Press Enter to start estimation! Wait until arms move!\e[0m'
 # kill -19 $(pgrep bootup)
 screen -S themis -p estimation -X stuff 'python3 -m Startup.run_estimation^M'
@@ -96,30 +94,49 @@ sleep 2s
 echo '====== State Estimation Online ======'
 echo ''
 
-# low_level
-# screen -S themis -p low_level -X stuff 'python3 -m Play.Locomotion.low_level^M'
-screen -S themis -p low_level -X stuff 'Play/Locomotion/low_level^M'
+# control
+# screen -S themis -p control -X stuff 'python3 -m Play.Control.control_manager^M'
+screen -S themis -p control -X stuff 'Play/Control/control_manager^M'
 sleep 1s
-echo $'\e[31mATTENTION: Press ENTER to start low-level control! THEMIS may twitch a bit!\e[0m'
+echo $'\e[31mATTENTION: Press ENTER to start whole-body control! THEMIS may twitch a bit!\e[0m'
 kill -19 $(pgrep bootup)
 sleep 1s
-screen -S themis -p low_level -X stuff 'y^M'
-echo '====== Low-Level Control Online ======'
+screen -S themis -p control -X stuff 'y^M'
+echo '====== Whole-Body Control Online ======'
 echo ''
 
-# high_level
-echo $'\e[31mATTENTION: Press ENTER to start high-level control! THEMIS will rise a bit!\e[0m'
+# locomotion
+echo $'\e[31mATTENTION: Press ENTER to start locomotion planner! THEMIS will rise a bit!\e[0m'
 kill -19 $(pgrep bootup)
-# screen -S themis -p high_level -X stuff 'python3 -m Play.Locomotion.high_level^M'
-screen -S themis -p high_level -X stuff 'Play/Locomotion/high_level^M'
+# screen -S themis -p locomotion -X stuff 'python3 -m Play.Locomotion.locomotion_manager^M'
+screen -S themis -p locomotion -X stuff 'Play/Locomotion/locomotion_manager^M'
 sleep 1s
-echo '====== High-Level Control Online ======'
+echo '====== Locomotion Planner Online ======'
 echo ''
 
-# top_level
+# manipulation
+# echo $'\e[31mATTENTION: Press ENTER to start manipulation planner!\e[0m'
+# kill -19 $(pgrep bootup)
+screen -S themis -p grasp -X stuff 'ros2 run detection_sharememory pubilshsharememory^M'
+echo '====== THEMIS GRASP POINTS Online ======'
+
+# screen -S themis -p manipulation -X stuff 'python3 -m Play.Manipulation.manipulation_manager^M'
+screen -S themis -p manipulation -X stuff 'Play/Manipulation/manipulation_manager^M'
+sleep 1s
+echo '====== Manipulation Planner Online ======'
+echo ''
+
+# command
 echo $'\e[31mATTENTION: Press ENTER to enter cockpit!\e[0m'
-kill -19 $(pgrep bootup)
-screen -S themis -p top_level -X stuff 'python3 -m Play.Locomotion.top_level^M'
+# kill -19 $(pgrep bootup)
+# screen -S themis -p command -X stuff 'python3 -m Play.Command.command_manager^M'
+screen -S themis -p command -X stuff 'python3 -m Play.Navigation.command_manager^M'
 sleep 1s
-echo '====== Top-Level Control Online ======'
+echo '====== User Command Online ======'
 echo ''
+
+# posture
+# screen -S themis -p posture -X stuff 'python3 -m Play.Others.posture^M'
+# sleep 1s
+# echo '====== Posture Online ======'
+# echo ''

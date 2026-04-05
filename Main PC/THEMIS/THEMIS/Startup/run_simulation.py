@@ -1,11 +1,11 @@
 #!usr/bin/env python
 __author__    = "Westwood Robotics Corporation"
 __email__     = "info@westwoodrobotics.io"
-__copyright__ = "Copyright 2025 Westwood Robotics Corporation"
+__copyright__ = "Copyright 2026 Westwood Robotics Corporation"
 __date__      = "September 12, 2023"
 __update__    = "August 25, 2025"
 __project__   = "AOS"
-__version__   = "0.1.0"
+__version__   = "0.2.4"
 __status__    = "Production"
 
 '''
@@ -13,6 +13,7 @@ Script for communication with Gazebo
 '''
 
 import time
+import traceback
 import numpy as np
 import Setting.robot_data as RDS
 import Startup.memory_manager as MM
@@ -45,9 +46,9 @@ class GazeboSimulator:
         self.leg_i_gains = [   0.,    0.,    0.,    0.,   0.,   0.]
         self.leg_d_gains = [  30.,   30.,   30.,   30.,   1.,  0.1]
 
-        self.arm_p_gains = [100., 100., 100., 100.,  10.,  1.,   1.]
-        self.arm_i_gains = [  0.,   0.,   0.,   0.,   0.,  0.,   0.]
-        self.arm_d_gains = [ 10.,  10.,   1.,   1.,  0.1, 0.1, 0.00]
+        self.arm_p_gains = [100., 100., 100., 100., 10., 2.0, 2.00]
+        self.arm_i_gains = [  0.,   0.,   0.,   0.,  0., 0.0, 0.00]
+        self.arm_d_gains = [ 10.,  10.,   1.,   1., 0.1, 0.1, 0.01]
 
         self.head_p_gains = [50., 50.]
         self.head_i_gains = [ 0.,  0.]
@@ -61,11 +62,14 @@ class GazeboSimulator:
         self.dq  = np.zeros(self.num_joints)
         self.tau = np.zeros(self.num_joints)
 
-        self.k_wc = np.zeros(2)
-        self.foot_contact_state = np.zeros(2)
-        self.foot_contact_force = np.zeros((2, 3))
+        self.k_wc  = np.zeros(2)
         self.accel = np.zeros(3)
         self.omega = np.zeros(3)
+
+        self.foot_contact_state = np.zeros(2)
+        self.foot_contact_force = np.zeros((2, 3))
+        self.foot_contact_for_thres = 25.0
+        self.foot_contact_vel_thres = 0.05
 
         self.leg_r_enable = False
         self.leg_l_enable = False
@@ -89,12 +93,15 @@ class GazeboSimulator:
         self.simulator.set_all_position_pid_gains(self.p_gains, self.i_gains, self.d_gains)
 
         # leg pose
-        p_ba_r = np.array([-0.11, -0.11, -1.05])
-        p_ba_l = np.array([-0.11, +0.11, -1.05])
+        p_ba_r = np.array([-0.09, -0.11, -1.11])
+        p_ba_l = np.array([-0.09, +0.11, -1.11])
         R_ba_r = np.eye(3)
         R_ba_l = np.eye(3)
         q_leg_r = KIN.foot_IK(+1, 0, R_ba_r, p_ba_r, np.zeros(6))[0, :]
         q_leg_l = KIN.foot_IK(-1, 0, R_ba_l, p_ba_l, np.zeros(6))[0, :]
+
+        print(q_leg_r)
+        print(q_leg_l)
         
         # for sitting
         # q_leg_r = np.array([0., 0., +1.4, -1.85, +0.55, 0.])
@@ -291,7 +298,7 @@ class GazeboSimulator:
                       'foot_contact_state':  np.vstack((contact_raw[0:3], contact_raw[4:7]))}
         MM.SENSE_STATE.set(sense_data)
         
-    def calculate_robot_model(self, robot):
+    def calculate_robot_model(self):
         """
         Calculate kinematics & dynamics and write it to shared memory
         """
@@ -328,6 +335,8 @@ class GazeboSimulator:
         R_bf_r, w_bf_r, p_bf_r, v_bf_r, Jw_bf_r, dJwdq_bf_r, Jv_bf_r, dJvdq_bf_r = KIN.chain_FK(+1, 1, q_leg_r, dq_leg_r)
         R_bf_l, w_bf_l, p_bf_l, v_bf_l, Jw_bf_l, dJwdq_bf_l, Jv_bf_l, dJvdq_bf_l = KIN.chain_FK(-1, 1, q_leg_l, dq_leg_l)
 
+        R_br_r, w_br_r, p_br_r, v_br_r, Jw_br_r, dJwdq_br_r, Jv_br_r, dJvdq_br_r = KIN.chain_FK(+2, 0, q_arm_r, dq_arm_r)
+        R_br_l, w_br_l, p_br_l, v_br_l, Jw_br_l, dJwdq_br_l, Jv_br_l, dJvdq_br_l = KIN.chain_FK(-2, 0, q_arm_l, dq_arm_l)
         R_bh_r, w_bh_r, p_bh_r, v_bh_r, Jw_bh_r, dJwdq_bh_r, Jv_bh_r, dJvdq_bh_r = KIN.chain_FK(+2, 1, q_arm_r, dq_arm_r)
         R_bh_l, w_bh_l, p_bh_l, v_bh_l, Jw_bh_l, dJwdq_bh_l, Jv_bh_l, dJvdq_bh_l = KIN.chain_FK(-2, 1, q_arm_l, dq_arm_l)
 
@@ -338,6 +347,8 @@ class GazeboSimulator:
         R_wf_r, w_ff_r, p_wf_r, v_wf_r, Jw_ff_r, dJwdq_ff_r, Jv_wf_r, dJvdq_wf_r = KIN.base2world(R_wb, w_bb, p_wb, v_bb, R_bf_r, w_bf_r, p_bf_r, v_bf_r, Jw_bf_r, dJwdq_bf_r, Jv_bf_r, dJvdq_bf_r)
         R_wf_l, w_ff_l, p_wf_l, v_wf_l, Jw_ff_l, dJwdq_ff_l, Jv_wf_l, dJvdq_wf_l = KIN.base2world(R_wb, w_bb, p_wb, v_bb, R_bf_l, w_bf_l, p_bf_l, v_bf_l, Jw_bf_l, dJwdq_bf_l, Jv_bf_l, dJvdq_bf_l)
 
+        R_wr_r, w_rr_r, p_wr_r, v_wr_r, Jw_rr_r, dJwdq_rr_r, Jv_wr_r, dJvdq_wr_r = KIN.base2world(R_wb, w_bb, p_wb, v_bb, R_br_r, w_br_r, p_br_r, v_br_r, Jw_br_r, dJwdq_br_r, Jv_br_r, dJvdq_br_r)
+        R_wr_l, w_rr_l, p_wr_l, v_wr_l, Jw_rr_l, dJwdq_rr_l, Jv_wr_l, dJvdq_wr_l = KIN.base2world(R_wb, w_bb, p_wb, v_bb, R_br_l, w_br_l, p_br_l, v_br_l, Jw_br_l, dJwdq_br_l, Jv_br_l, dJvdq_br_l)
         R_wh_r, w_hh_r, p_wh_r, v_wh_r, Jw_hh_r, dJwdq_hh_r, Jv_wh_r, dJvdq_wh_r = KIN.base2world(R_wb, w_bb, p_wb, v_bb, R_bh_r, w_bh_r, p_bh_r, v_bh_r, Jw_bh_r, dJwdq_bh_r, Jv_bh_r, dJvdq_bh_r)
         R_wh_l, w_hh_l, p_wh_l, v_wh_l, Jw_hh_l, dJwdq_hh_l, Jv_wh_l, dJvdq_wh_l = KIN.base2world(R_wb, w_bb, p_wb, v_bb, R_bh_l, w_bh_l, p_bh_l, v_bh_l, Jw_bh_l, dJwdq_bh_l, Jv_bh_l, dJvdq_bh_l)
 
@@ -349,15 +360,15 @@ class GazeboSimulator:
                                                        dq_leg_r, dq_leg_l, dq_arm_r, dq_arm_l, dq_head)
         
         # estimate angular momentum
-        robot.update_locomotion_planner_states()
-        if robot.locomotion_phase == STANCE_DOUBLE:
+        self.robot.update_locomotion_reference()
+        if self.robot.locomotion_phase == STANCE_DOUBLE:
             p_wcop = 0.5 * (p_wa_r + p_wa_l)
-        elif robot.locomotion_phase == STANCE_RIGHT:
-            p_wcop = np.copy(p_wa_r)
-        elif robot.locomotion_phase == STANCE_LEFT:
-            p_wcop = np.copy(p_wa_l)
+        elif self.robot.locomotion_phase == STANCE_RIGHT:
+            p_wcop = np.array(p_wa_r)
+        elif self.robot.locomotion_phase == STANCE_LEFT:
+            p_wcop = np.array(p_wa_l)
             
-        if robot.locomotion_phase in [STANCE_DOUBLE, STANCE_RIGHT, STANCE_LEFT]:
+        if self.robot.locomotion_phase in [STANCE_DOUBLE, STANCE_RIGHT, STANCE_LEFT]:
             alp = 0.1
             vec = p_wg - p_wcop + np.array([0., 0., +0.05])
             k_wc_obs = h[0:3] + ROBOT_MASS * MF.hat(vec) @ v_wg
@@ -369,8 +380,21 @@ class GazeboSimulator:
         for idx in range(3):
             self.foot_contact_force[0, idx] = MF.exp_filter(self.foot_contact_force[0, idx], val[idx],   0.1)
             self.foot_contact_force[1, idx] = MF.exp_filter(self.foot_contact_force[1, idx], val[idx+3], 0.1)
-        self.foot_contact_state[0] = 1 if self.foot_contact_force[0, 2] > 50 else 0
-        self.foot_contact_state[1] = 1 if self.foot_contact_force[1, 2] > 50 else 0
+        # self.foot_contact_state[0] = 1 if self.foot_contact_force[0, 2] > 50 else 0
+        # self.foot_contact_state[1] = 1 if self.foot_contact_force[1, 2] > 50 else 0
+        for idx, LEG in enumerate([RIGHT, LEFT]):
+            valv = v_wa_r[2] if LEG == RIGHT else v_wa_l[2]
+            if self.foot_contact_force[idx, 2] > self.foot_contact_for_thres:
+                if self.robot.foot_phase[LEG] == FOOT_STANCE:
+                    if abs(valv) < self.foot_contact_vel_thres:
+                        self.foot_contact_state[idx] = 1
+                else:
+                    # if self.robot.des_v_wa[LEG][2] < -0.20 and valv > self.robot.des_v_wa[LEG][2] * 0.8:
+                    if valv > self.robot.des_v_wa[LEG][2] * 0.8:
+                        self.foot_contact_state[idx] = 1
+            else:
+                self.foot_contact_state[idx] = 0
+
 
         # save data
         base_data = {}
@@ -460,6 +484,20 @@ class GazeboSimulator:
         left_hand_data['left_hand_dJvdq']           = dJvdq_wh_l
         MM.LEFT_HAND_STATE.set(left_hand_data)
 
+        right_wrist_data = {}
+        right_wrist_data['right_wrist_position'] = p_wr_r
+        right_wrist_data['right_wrist_velocity'] = v_wr_r
+        right_wrist_data['right_wrist_Jv']       = Jv_wr_r
+        right_wrist_data['right_wrist_dJvdq']    = dJvdq_wr_r
+        MM.RIGHT_WRIST_STATE.set(right_wrist_data)
+
+        left_wrist_data = {}
+        left_wrist_data['left_wrist_position'] = p_wr_l
+        left_wrist_data['left_wrist_velocity'] = v_wr_l
+        left_wrist_data['left_wrist_Jv']       = Jv_wr_l
+        left_wrist_data['left_wrist_dJvdq']    = dJvdq_wr_l
+        MM.LEFT_WRIST_STATE.set(left_wrist_data)
+
         head_camera_data = {}
         head_camera_data['head_camera_rotation_matrix'] = R_wc
         head_camera_data['head_camera_angular_rate']    = w_cc
@@ -471,6 +509,9 @@ class GazeboSimulator:
 def main_loop():
     check_thread_frequency = 10
     check_thread_duration  = 1. / check_thread_frequency
+
+    loop_frequency = 500
+    loop_duration  = 1. / loop_frequency
 
     print("====== THEMIS Simulation Thread is running... ======")
 
@@ -496,7 +537,7 @@ def main_loop():
 
         gs.update_sensor_info()
         if not ESTIMATION:
-            gs.calculate_robot_model(Themis)
+            gs.calculate_robot_model()
 
         right_leg_command = MM.RIGHT_LEG_JOINT_COMMAND.get()
         left_leg_command  = MM.LEFT_LEG_JOINT_COMMAND.get()
@@ -506,7 +547,17 @@ def main_loop():
         gs.set_joint_command(right_leg_command, left_leg_command, right_arm_command, left_arm_command, head_command)
 
         gs.simulator.step_simulation()
-        # time.sleep(0.01)
+
+        loop_elapsed_time = time.perf_counter() - loop_start_time
+        if loop_elapsed_time > loop_duration * 1.5:
+            cprint("Delayed " + str(1e3 * (loop_elapsed_time - loop_duration))[0:5] + " ms", 'yellow')
+        elif loop_elapsed_time < loop_duration:
+            # while loop_elapsed_time < loop_duration:
+            #     if loop_duration - loop_elapsed_time > 0.0001:
+            #         time.sleep(0.00005)
+            #     loop_elapsed_time = time.perf_counter() - loop_start_time
+            
+            Themis.delay_time(loop_duration - loop_elapsed_time, sim=False)
 
 
 if __name__ == '__main__':
@@ -519,7 +570,7 @@ if __name__ == '__main__':
         cprint("THREAD STOPPED PEACEFULLY!", 'light_grey')
         MM.THREAD_STATE.set({'simulation': np.array([0])}, opt='update')  # thread is stopped
     except (Exception, KeyboardInterrupt) as error:
-        print(error)
+        traceback.print_exc()
         cprint("THREAD IN ERROR! TERMINATE NOW!", 'red')
         MM.THREAD_STATE.set({'simulation': np.array([2])}, opt='update')  # thread in error
     finally:

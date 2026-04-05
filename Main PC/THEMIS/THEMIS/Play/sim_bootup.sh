@@ -2,11 +2,11 @@
 << COMMENT
 __author__    = "Westwood Robotics Corporation"
 __email__     = "info@westwoodrobotics.io"
-__copyright__ = "Copyright 2025 Westwood Robotics Corporation"
+__copyright__ = "Copyright 2026 Westwood Robotics Corporation"
 __date__      = "November 28, 2023"
 __update__    = "August 25, 2025"
 __project__   = "AOS"
-__version__   = "0.1.0"
+__version__   = "0.2.4"
 __status__    = "Production"
 COMMENT
 
@@ -23,8 +23,10 @@ then
 fi
 
 # reset shared memory
-python3 -m Startup.reset_memory
-echo '====== Shared Memory Reset ======'
+python3 -m Startup.memory_manager
+python3 -m Play.Navigation.memory_manager
+python3 -m Play.Manipulation.memory_manager
+echo '====== Shared Memory Created ======'
 echo ''
 sleep 1s
 
@@ -38,9 +40,12 @@ screen -d -m -S themis
 screen -S themis -X screen -t gamepad
 screen -S themis -X screen -t simulation
 screen -S themis -X screen -t estimation
-screen -S themis -X screen -t low_level
-screen -S themis -X screen -t high_level
-screen -S themis -X screen -t top_level
+screen -S themis -X screen -t control
+screen -S themis -X screen -t locomotion
+screen -S themis -X screen -t manipulation
+screen -S themis -X screen -t command
+screen -S themis -X screen -t data
+screen -S themis -X screen -t posture
 # sleep 1s
 
 # run gazebo
@@ -58,25 +63,37 @@ then
   echo ""
 fi
 
-# run low-level
-# screen -S themis -p low_level -X stuff 'python3 -m Play.Locomotion.low_level^M'
-screen -S themis -p low_level -X stuff 'Play/Locomotion/low_level^M'
+# record data
+screen -S themis -p data -X stuff 'python3 -m Util.data_record^M'
 sleep 1s
-echo "====== Low-Level Controller Online ======"
+
+# run whole-body control
+screen -S themis -p control -X stuff 'python3 -m Play.Control.control_manager^M'
+# screen -S themis -p control -X stuff 'Play/Control/control_manager^M'
+sleep 1s
+echo "====== Whole-Body Control Online ======"
 echo ""
 
-# run high-level
-sleep 3s
-# screen -S themis -p high_level -X stuff 'python3 -m Play.Locomotion.high_level^M'
-screen -S themis -p high_level -X stuff 'Play/Locomotion/high_level^M'
+# run locomotion planner
 sleep 1s
-echo "====== High-Level Controller Online ======"
+screen -S themis -p locomotion -X stuff 'python3 -m Play.Locomotion.locomotion_manager^M'
+# screen -S themis -p locomotion -X stuff 'Play/Locomotion/locomotion_manager^M'
+sleep 1s
+echo "====== Locomotion Planner Online ======"
 echo ""
 
-# run top-level
-screen -S themis -p top_level -X stuff 'python3 -m Play.Locomotion.top_level^M'
+# run manipulation planner
+# sleep 3s
+screen -S themis -p manipulation -X stuff 'python3 -m Play.Manipulation.manipulation_manager^M'
+# screen -S themis -p manipulation -X stuff 'Play/Manipulation/manipulation_manager^M'
 sleep 1s
-echo "====== Top-Level Controller Online ======"
+echo "====== Manipulation Planner Online ======"
+echo ""
+
+# run command
+screen -S themis -p command -X stuff 'python3 -m Play.Command.command_manager^M'
+sleep 1s
+echo "====== User Command Online ======"
 echo ""
 
 # run gamepad
@@ -88,6 +105,12 @@ then
   echo ""
 fi
 
+# run posture
+# screen -S themis -p posture -X stuff 'python3 -m Play.Others.posture^M'
+# sleep 1s
+# echo "====== Posture Online ======"
+# echo ""
+
 input="n"
 while [ $input != "y" ]
 do
@@ -97,18 +120,19 @@ do
   sleep 0.3s
   echo -ne "Entering Cockpit ...\033[0K\r"
   sleep 0.3s
-  screen -r themis -p top_level
+  screen -r themis -p command
   sleep 0.2s
   read -p "Exit? (y/n)" input
 done
 
 # terminate
-screen -S themis -p gamepad    -X stuff '^C'
-screen -S themis -p simulation -X stuff '^C'
-screen -S themis -p estimation -X stuff '^C'
-screen -S themis -p low_level  -X stuff '^C'
-screen -S themis -p high_level -X stuff '^C'
-screen -S themis -p top_level  -X stuff '^C'
+screen -S themis -p gamepad      -X stuff '^C'
+screen -S themis -p simulation   -X stuff '^C'
+screen -S themis -p estimation   -X stuff '^C'
+screen -S themis -p control      -X stuff '^C'
+screen -S themis -p locomotion   -X stuff '^C'
+screen -S themis -p manipulation -X stuff '^C'
+screen -S themis -p command      -X stuff '^C'
 sleep 1s
 
 # delete the screen

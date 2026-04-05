@@ -1,0 +1,12 @@
+[Unit]
+Description=Themis Log Cleaner Service
+
+[Service]
+Type=oneshot
+User=themis
+WorkingDirectory=/home/themis/THEMIS/THEMIS/Beta/server/node-ros/tools/cleaner
+ExecStart=/usr/bin/node log_cleaner.js
+Environment=NODE_ENV=production
+
+[Install]
+WantedBy=multi-user.target

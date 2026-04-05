@@ -1,11 +1,11 @@
 #!usr/bin/env python
 __author__    = "Westwood Robotics Corporation"
 __email__     = "info@westwoodrobotics.io"
-__copyright__ = "Copyright 2025 Westwood Robotics Corporation"
+__copyright__ = "Copyright 2026 Westwood Robotics Corporation"
 __date__      = "May 5, 2025"
 __update__    = "August 25, 2025"
 __project__   = "AOS"
-__version__   = "0.1.0"
+__version__   = "0.2.4"
 __status__    = "Production"
 
 '''
@@ -14,6 +14,7 @@ Communication with Steam Deck gamepad based on LCM
 
 import lcm
 import time
+import traceback
 from termcolor import colored
 from Library.THEMIS_GAMEPAD.GamepadData import GamepadData
 
@@ -59,6 +60,11 @@ class GamepadManager(object):
                      'LSZ': 0,  # LEFT_SHOULDER_AXIS_Z
                      'RSZ': 0   # RIGHT_SHOULDER_AXIS_Z
                      }
+        self.combo = {'STAND': 0,
+                      'WALK':  0,
+                      'NAVIGATION':  0,
+                      'MANIPULATION': 0
+                      }
         
         self.is_connected = False
         self.error_count = 0
@@ -67,11 +73,11 @@ class GamepadManager(object):
         self.connect()
         
     def connect(self):
-        t0 = time.time()
+        t0 = time.perf_counter()
         while True:
-            if (time.time() - t0 > 5):
+            if (time.perf_counter() - t0 > 5):
                 self.print_message(message='connection_timeout')
-            if self.read_data() and time.time() - t0 > 0.1:
+            if self.read_data() and time.perf_counter() - t0 > 0.1:
                 self.is_connected = True
                 self.print_message(message='connected')
                 break
@@ -92,6 +98,8 @@ class GamepadManager(object):
                 self.button[key] = 0.
             for key in list(self.axis.keys()):
                 self.axis[key] = 0.
+            for key in list(self.combo.keys()):
+                self.combo[key] = 0.
 
     # def send_data(self, BOOT=0, BEAR=0, INITIALIZE=0, ESTIMATION=0, LOW_LEVEL=0, HIGH_LEVEL=0, TOP_LEVEL=0, LOCOMOTION_MODE=0, BEAR_TEMPERATURE=20, BEAR_VOLTAGE=30):
     #     """
@@ -128,9 +136,15 @@ class GamepadManager(object):
             self.axis['LSZ'] = msg.L2
             self.axis['RSZ'] = msg.R2
 
+            self.combo['STAND'] = msg.STAND
+            self.combo['WALK']  = msg.WALK
+            self.combo['NAVIGATION']   = msg.NAVIGATION
+            self.combo['MANIPULATION'] = msg.MANIPULATION
+
             self.read_timeout_count = 0
         except Exception as error:
-            print(f"LCM Callback Error: {error}")
+            traceback.print_exc()
+            # print(f"LCM Callback Error: {error}")
 
     def read_data(self):
         """
@@ -149,7 +163,8 @@ class GamepadManager(object):
                 self.error_count = 0
                 return True
         except Exception as error:
-            print(f"LCM Read Error: {error}")
+            # print(f"LCM Read Error: {error}")
+            traceback.print_exc()
             self.error_count += 1
             return False
     
