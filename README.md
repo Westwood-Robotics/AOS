@@ -19,6 +19,7 @@ To update from a previous version, make sure to
 * download all the files to your local PC
 * download the binary controller [here](https://dynabotic.feishu.cn/file/HEZtbxHf6ofB4QxcFksc3Qv9nef) and place the files under `Main PC/THEMIS/THEMIS/Play/Control/`, `Main PC/THEMIS/THEMIS/Play/Locomotion/`, and `Main PC/THEMIS/THEMIS/Play/Manipulation/`, respectively
 * update ZED SDK on two jetsons according to [here](https://github.com/WR-Internal/AOS.dev/blob/0.2.4/Body%20Jetson/README.md) if needed
+* download PC images [here](https://drive.google.com/drive/folders/1pxmLSPgwKxM0vjknL22y67y0whxW3JSB?usp=sharing) and reinstall if needed
 
 Then connect your PC to THEMIS‘s wifi (e.g., `THEMIS_5G`) and run the following bash command.
 ```bash
