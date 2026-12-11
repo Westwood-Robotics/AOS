@@ -1,1 +1,0 @@
-Due to the large size of the binary files (which exceeds GitHub's file size limit), please download the file [here](https://dynabotic.feishu.cn/file/HEZtbxHf6ofB4QxcFksc3Qv9nef).

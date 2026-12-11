@@ -3,9 +3,9 @@ __author__    = "Westwood Robotics Corporation"
 __email__     = "info@westwoodrobotics.io"
 __copyright__ = "Copyright 2026 Westwood Robotics Corporation"
 __date__      = "November 10, 2023"
-__update__    = "August 25, 2025"
+__update__    = "September 11, 2026"
 __project__   = "AOS"
-__version__   = "0.2.4"
+__version__   = "0.4.0"
 __status__    = "Production"
 
 '''
@@ -17,8 +17,10 @@ Serial communication with IMU (https://www.microstrain.com/inertial-sensors/3dm-
 '''
 
 import time
+import traceback
 import numpy as np
 import Setting.robot_data as RDS
+import Startup.memory_manager as MM
 import Library.MATH_FUNCTION.math_function as MF
 from termcolor import cprint
 from Setting.Macros.constant_macros import *
@@ -45,7 +47,9 @@ class IMUSenseManager(object):
         self.imu_euler_angles    = np.zeros(3)
         self.imu_rotation_matrix = np.eye(3)    # R_ni
         
-        self.imu_yaw_offset = 0.
+        self.imu_roll_offset  = 0.0
+        self.imu_pitch_offset = 0.0
+        self.imu_yaw_offset   = 0.0
 
         # base states
         self.base_acceleration    = np.zeros(3)  # a_bb
@@ -53,10 +57,10 @@ class IMUSenseManager(object):
         self.base_euler_angles    = np.zeros(3)
         self.base_rotation_matrix = np.eye(3)    # R_wb
 
-        # transformation ({w} -> {n} -> {i} -> {b})
+        # transformation {w} -> {n} -> {i} -> {s} -> {b}  ({i} -> {s} due to imu offset)
         self.R_wn = MF.Rx(PI)
-        self.R_ib = MF.Rx(PI)
-        self.R_bi = self.R_ib.T
+        self.R_sb = MF.Rx(PI)
+        self.R_bs = self.R_sb.T
 
         # imu config
         self.is_streaming = False
@@ -69,6 +73,8 @@ class IMUSenseManager(object):
 
         self.get_yaw_offset()
         self.node.getDataPackets(0, 0)  # clear buffer
+
+        self.get_roll_pitch_offset()
 
         self.idle()
 
@@ -91,7 +97,7 @@ class IMUSenseManager(object):
                     print("IMU connected.")
                     break
             except:
-                pass
+                traceback.print_exc()
 
             time.sleep(0.1)
 
@@ -127,7 +133,7 @@ class IMUSenseManager(object):
         # self.is_streaming = self.node.isDataStreamEnabled(mscl.MipTypes.CLASS_AHRS_IMU) and self.node.isDataStreamEnabled(mscl.MipTypes.CLASS_ESTFILTER)
 
         self.node.enableDataStream(mscl.MipTypes.CLASS_AHRS_IMU,  True)
-        self.node.enableDataStream(mscl.MipTypes.CLASS_ESTFILTER, False)
+        # self.node.enableDataStream(mscl.MipTypes.CLASS_ESTFILTER, False)
         self.is_streaming = self.node.isDataStreamEnabled(mscl.MipTypes.CLASS_AHRS_IMU)
 
         if self.is_streaming:
@@ -166,7 +172,7 @@ class IMUSenseManager(object):
 
             print("IMU configured.")
         except:
-            pass
+            traceback.print_exc()
 
     def get_data(self):
         """
@@ -176,7 +182,7 @@ class IMUSenseManager(object):
             if not self.is_streaming:
                 self.enable_streaming()
 
-            packets = self.node.getDataPackets(0, 0)  # (timeout=0, max_packet_number=0, i.e., get all packets)
+            packets = self.node.getDataPackets(1, 0)  # (timeout=0, max_packet_number=0, i.e., get all packets)
             if packets.size() > 0:
                 # print(packets.size())
                 # points = packets[packets.size() - 1].data()
@@ -245,13 +251,16 @@ class IMUSenseManager(object):
                 self.imu_euler_angles[1] = self.imu_data['pitch']
                 self.imu_euler_angles[2] = self.imu_data['yaw']
 
-                self.imu_rotation_matrix = MF.Rz(self.imu_euler_angles[2] - self.imu_yaw_offset) @ MF.Ry(self.imu_euler_angles[1]) @ MF.Rx(self.imu_euler_angles[0])
+                # self.imu_rotation_matrix = MF.Rz(self.imu_euler_angles[2] - self.imu_yaw_offset) @ MF.Ry(self.imu_euler_angles[1]) @ MF.Rx(self.imu_euler_angles[0])
                 self.imu2base()
+
                 return True
             else:
                 return False
         except:
             # print("IMU bad data!")
+            traceback.print_exc()
+
             return False
 
     def get_yaw_offset(self):
@@ -269,26 +278,91 @@ class IMUSenseManager(object):
                 count  += 1
         self.imu_yaw_offset = offset
         print("\033[1A", end="\x1b[2K")
-        print("Getting IMU yaw offset... Done!")
+        print("\033[1A", end="\x1b[2K")
+        print("Getting IMU yaw offset...", offset, "... Done!")
 
     def imu2base(self):
         """
         Convert from IMU frame to base frame
         """
-        # a_bb = R_bi @ a_ib = R_bi @ a_ii
-        self.base_acceleration = self.R_bi @ self.imu_acceleration
+        # # a_bb = R_bi @ a_ib = R_bi @ a_ii
+        # self.base_acceleration = self.R_bi @ self.imu_acceleration
 
-        # if self.imu_channel == 'AHRS_IMU':
-        #     self.base_acceleration *= GRAVITY_ACCEL  # scaled accel unit is g
-        self.base_acceleration *= GRAVITY_ACCEL
+        # # if self.imu_channel == 'AHRS_IMU':
+        # #     self.base_acceleration *= GRAVITY_ACCEL  # scaled accel unit is g
+        # self.base_acceleration *= GRAVITY_ACCEL
 
-        # w_bb = R_bi @ w_ib = R_bi @ w_ii
-        self.base_angular_rate = self.R_bi @ self.imu_angular_rate
+        # # w_bb = R_bi @ w_ib = R_bi @ w_ii
+        # self.base_angular_rate = self.R_bi @ self.imu_angular_rate
 
-        # R_wb = R_wn @ R_ni @ R_ib
-        self.base_rotation_matrix = self.R_wn @ self.imu_rotation_matrix @ self.R_ib
+        # # R_wb = R_wn @ R_ni @ R_ib
+        # self.base_rotation_matrix = self.R_wn @ self.imu_rotation_matrix @ self.R_ib
+
+        # # euler angles
+        # self.base_euler_angles[0] =  self.imu_euler_angles[0]
+        # self.base_euler_angles[1] = -self.imu_euler_angles[1]
+        # self.base_euler_angles[2] = -self.imu_euler_angles[2] + self.imu_yaw_offset
 
         # euler angles
-        self.base_euler_angles[0] =  self.imu_euler_angles[0]
-        self.base_euler_angles[1] = -self.imu_euler_angles[1]
+        self.base_euler_angles[0] =  self.imu_euler_angles[0] - self.imu_roll_offset
+        self.base_euler_angles[1] = -self.imu_euler_angles[1] - self.imu_pitch_offset
         self.base_euler_angles[2] = -self.imu_euler_angles[2] + self.imu_yaw_offset
+
+        # R_wb = R_wn @ R_ns @ R_sb
+        self.base_rotation_matrix = MF.Rz(self.base_euler_angles[2]) @ MF.Ry(self.base_euler_angles[1]) @ MF.Rx(self.base_euler_angles[0])
+
+        # self.R_bi = R_bs @ R_si
+        self.R_bi = MF.Rx(-PI-self.base_euler_angles[0]) @ MF.Ry(-self.imu_pitch_offset) @ MF.Rx(self.imu_euler_angles[0])
+
+        # w_bb = R_bi @ w_ii
+        self.base_angular_rate = self.R_bi @ self.imu_angular_rate
+
+        # a_bb = R_bi @ a_ii
+        self.base_acceleration = self.R_bi @ self.imu_acceleration * GRAVITY_ACCEL
+
+    def update_roll_pitch_offset(self, roll_offset=0.0, pitch_offset=0.0):
+        """
+        Update IMU roll and pitch offset
+        """
+        if self.imu_roll_offset != roll_offset:
+            self.imu_roll_offset = MF.sat(roll_offset, -0.1, +0.1)
+            print("Roll Offset Updated. Current Value:", self.imu_roll_offset)
+
+        if self.imu_pitch_offset != pitch_offset:
+            self.imu_pitch_offset = MF.sat(pitch_offset, -0.1, +0.1)
+            print("Pitch Offset Updated. Current Value:", self.imu_pitch_offset)
+
+    def get_roll_pitch_offset(self):
+        """
+        Get IMU roll and pitch offset
+        """
+        raw_config = self.load_conf()
+        imu_offset = self.get_conf_data(raw_config, data_name="IMU_COMPENSATION", data_length=3)
+
+        sense_cmd = {'imu_roll_offset':  imu_offset[0:1],
+                     'imu_pitch_offset': imu_offset[1:2]}
+        MM.SENSE_COMMAND.set(sense_cmd)
+
+        print("Getting IMU roll and pitch offset...", imu_offset[0:2], "... Done!")
+
+    @staticmethod
+    def load_conf(path="/home/themis/THEMIS/THEMIS/Beta/settings.conf"):
+        conf = {}
+        with open(path, 'r', encoding='utf-8') as f:
+            for line in f:
+                line = line.strip()
+                if '=' in line:
+                    key, value = line.split('=', 1)
+                    key = key.strip()
+                    value = value.strip().strip('"').strip("'")
+                    conf[key] = value
+        return conf
+
+    @staticmethod
+    def get_conf_data(conf, data_name, data_length):
+        raw_data = conf.get(data_name)
+        if raw_data is None:
+            data = np.zeros(data_length)
+        else:
+            data = np.array([float(n) for n in raw_data.split()])
+        return data

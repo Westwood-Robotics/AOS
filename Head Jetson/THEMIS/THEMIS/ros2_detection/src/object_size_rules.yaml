@@ -1,20 +1,39 @@
 # object_size_rules.yaml
 # 单位：米（m）
 # 每组易混淆的物体放在一起，按尺寸从小到大排列
+# 新增字段：lift_height → 当这个类别作为“大容器”包含小目标时，轨迹抬升的高度
+
 confusion_groups:
   green_objects:
-    - name: "sprite-g"               # 绿色罐子（饮料罐）
-      min_length: 0.08
-      max_length: 0.20
-      min_width:  0.04
-      max_width:  0.09
-    
+    - name: "sprite-g"  # 绿色罐子（饮料罐）
+      min_length: 0.10
+      max_length: 0.18
+      min_width: 0.04
+      max_width: 0.09
+      lift_height: 0.0   # 罐子通常不抬高，或很小
 
   red_objects:
     - name: "cocacola-r"
-      min_length: 0.08
-      max_length: 0.20
-      min_width:  0.04
-      max_width:  0.09
+      min_length: 0.10
+      max_length: 0.18
+      min_width: 0.05
+      max_width: 0.09
+      lift_height: 0.0
 
+  blue_objects:
+    - name: "container"
+      min_length: 0.50
+      max_length: 0.75
+      min_width: 0.30
+      max_width: 0.50
+      lift_height: 0.0
+  withe_objects:
+    - name: "bottle"
+      min_length: 0.10
+      max_length: 0.18
+      min_width: 0.05
+      max_width: 0.09
+      lift_height: 0.0
 
+# 新增：默认抬升高度（如果类别不在上面）
+default_lift_height: 0.25

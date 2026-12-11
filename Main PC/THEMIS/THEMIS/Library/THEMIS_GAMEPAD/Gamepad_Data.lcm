@@ -19,6 +19,8 @@ struct GamepadData {
     int8_t WALK;
     int8_t NAVIGATION;
     int8_t MANIPULATION;
+    int8_t APF;
+    int8_t UPDATE;
 
     float LX;
     float LY;

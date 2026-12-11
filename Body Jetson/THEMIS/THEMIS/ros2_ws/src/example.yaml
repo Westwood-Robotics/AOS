@@ -1,0 +1,58 @@
+self_filter:
+  ros__parameters:
+
+    # ===================== SENSOR =====================
+    sensor_frame: "zedxm_left_camera_frame"
+
+    # ===================== GLOBAL DEFAULT =====================
+    default_box_scale: [1.0, 1.0, 1.0]
+    default_box_padding: [0.04, 0.02, 0.02]
+    default_cylinder_scale: [1.0, 1.0]
+    default_cylinder_padding: [0.02, 0.02]
+
+    # ===================== BEHAVIOR =====================
+    # The plane extractor uses the depth image's 2-D organisation. Keep the
+    # original width/height and replace filtered body points with NaN.
+    keep_organized: true
+    zero_for_removed_points: false
+    invert: false
+    min_sensor_dist: 0.0
+
+    # ===================== ROBOT LINKS =====================
+    self_see_links:
+      names:
+        - TIBIA_L
+        - FOOT_L
+        - FEMUR_L
+        - ANKLE_L
+
+        - TIBIA_R
+        - FOOT_R
+        - FEMUR_R
+        - ANKLE_R
+
+      # ===================== CUSTOM GEOMETRY OVERRIDES =====================
+
+      FOOT_L:
+        box_scale: [1.0, 1.0, 1.0]
+        box_padding: [0.04, 0.02, 0.02]
+        containment_only: true
+
+      FOOT_R:
+        box_scale: [1.0, 1.0, 1.0]
+        box_padding: [0.04, 0.02, 0.02]
+        containment_only: true
+
+      TIBIA_L:
+        box_scale: [1.0, 1.0, 1.0]
+        box_padding: [0.02, 0.02, 0.02]
+
+      TIBIA_R:
+        box_scale: [1.0, 1.0, 1.0]
+        box_padding: [0.02, 0.02, 0.02]
+      
+
+
+      # Ankles and tibias deliberately inherit the global box/cylinder
+      # defaults above.  Their URDF collision geometry decides which shape
+      # parameters apply; do not use box_* with a zero padding for a cylinder.

@@ -1,4 +1,8 @@
-# Body Jetson Documentation
+# Body Jetson Documentation 0.4.0
+
+## What's New?
+1. Updated navigation module with 3 modes: Normal, Global, Moveto
+2. Optimized ROS2 communication framework
 
 ## update ZED SDK
 Before updating the software on body jetson, please update ZED SDK by running:

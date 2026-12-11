@@ -8,11 +8,11 @@ import struct
 
 class GamepadData(object):
 
-    __slots__ = ["A", "B", "Y", "X", "LS", "RS", "LS2", "RS2", "BK", "ST", "LZ", "RZ", "U", "D", "L", "R", "STAND", "WALK", "NAVIGATION", "MANIPULATION", "LX", "LY", "RX", "RY", "L2", "R2"]
+    __slots__ = ["A", "B", "Y", "X", "LS", "RS", "LS2", "RS2", "BK", "ST", "LZ", "RZ", "U", "D", "L", "R", "STAND", "WALK", "NAVIGATION", "MANIPULATION", "APF", "UPDATE", "LX", "LY", "RX", "RY", "L2", "R2"]
 
-    __typenames__ = ["int8_t", "int8_t", "int8_t", "int8_t", "int8_t", "int8_t", "int8_t", "int8_t", "int8_t", "int8_t", "int8_t", "int8_t", "int8_t", "int8_t", "int8_t", "int8_t", "int8_t", "int8_t", "int8_t", "int8_t", "float", "float", "float", "float", "float", "float"]
+    __typenames__ = ["int8_t", "int8_t", "int8_t", "int8_t", "int8_t", "int8_t", "int8_t", "int8_t", "int8_t", "int8_t", "int8_t", "int8_t", "int8_t", "int8_t", "int8_t", "int8_t", "int8_t", "int8_t", "int8_t", "int8_t", "int8_t", "int8_t", "float", "float", "float", "float", "float", "float"]
 
-    __dimensions__ = [None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None]
+    __dimensions__ = [None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None]
 
     def __init__(self):
         self.A = 0
@@ -55,6 +55,10 @@ class GamepadData(object):
         """ LCM Type: int8_t """
         self.MANIPULATION = 0
         """ LCM Type: int8_t """
+        self.APF = 0
+        """ LCM Type: int8_t """
+        self.UPDATE = 0
+        """ LCM Type: int8_t """
         self.LX = 0.0
         """ LCM Type: float """
         self.LY = 0.0
@@ -75,7 +79,7 @@ class GamepadData(object):
         return buf.getvalue()
 
     def _encode_one(self, buf):
-        buf.write(struct.pack(">bbbbbbbbbbbbbbbbbbbbffffff", self.A, self.B, self.Y, self.X, self.LS, self.RS, self.LS2, self.RS2, self.BK, self.ST, self.LZ, self.RZ, self.U, self.D, self.L, self.R, self.STAND, self.WALK, self.NAVIGATION, self.MANIPULATION, self.LX, self.LY, self.RX, self.RY, self.L2, self.R2))
+        buf.write(struct.pack(">bbbbbbbbbbbbbbbbbbbbbbffffff", self.A, self.B, self.Y, self.X, self.LS, self.RS, self.LS2, self.RS2, self.BK, self.ST, self.LZ, self.RZ, self.U, self.D, self.L, self.R, self.STAND, self.WALK, self.NAVIGATION, self.MANIPULATION, self.APF, self.UPDATE, self.LX, self.LY, self.RX, self.RY, self.L2, self.R2))
 
     @staticmethod
     def decode(data):
@@ -90,13 +94,13 @@ class GamepadData(object):
     @staticmethod
     def _decode_one(buf):
         self = GamepadData()
-        self.A, self.B, self.Y, self.X, self.LS, self.RS, self.LS2, self.RS2, self.BK, self.ST, self.LZ, self.RZ, self.U, self.D, self.L, self.R, self.STAND, self.WALK, self.NAVIGATION, self.MANIPULATION, self.LX, self.LY, self.RX, self.RY, self.L2, self.R2 = struct.unpack(">bbbbbbbbbbbbbbbbbbbbffffff", buf.read(44))
+        self.A, self.B, self.Y, self.X, self.LS, self.RS, self.LS2, self.RS2, self.BK, self.ST, self.LZ, self.RZ, self.U, self.D, self.L, self.R, self.STAND, self.WALK, self.NAVIGATION, self.MANIPULATION, self.APF, self.UPDATE, self.LX, self.LY, self.RX, self.RY, self.L2, self.R2 = struct.unpack(">bbbbbbbbbbbbbbbbbbbbbbffffff", buf.read(46))
         return self
 
     @staticmethod
     def _get_hash_recursive(parents):
         if GamepadData in parents: return 0
-        tmphash = (0x81f682a0fdf5476c) & 0xffffffffffffffff
+        tmphash = (0xa43ba7d4da4d78fd) & 0xffffffffffffffff
         tmphash  = (((tmphash<<1)&0xffffffffffffffff) + (tmphash>>63)) & 0xffffffffffffffff
         return tmphash
     _packed_fingerprint = None
@@ -110,3 +114,4 @@ class GamepadData(object):
     def get_hash(self):
         """Get the LCM hash of the struct"""
         return struct.unpack(">Q", GamepadData._get_packed_fingerprint())[0]
+

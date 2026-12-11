@@ -3,9 +3,9 @@ __author__    = "Westwood Robotics Corporation"
 __email__     = "info@westwoodrobotics.io"
 __copyright__ = "Copyright 2026 Westwood Robotics Corporation"
 __date__      = "February 27, 2025"
-__update__    = "November 4, 2025"
+__update__    = "September 11, 2026"
 __project__   = "AOS"
-__version__   = "0.2.4"
+__version__   = "0.4.0"
 __status__    = "Production"
 
 '''
@@ -34,17 +34,25 @@ class DXLControlManager(object):
         # DXL serial port
         self.dxl_baudrate = DXL_BAUDRATE
         if self.chain == CHAIN_HAND_R:
+            self.chain_name = 'dxl_right_hand'
+            self.chain_string = 'Right Hand'
+            self.chain_id = +3
             self.dxl_port = HAND_R_DXL_PORT
             self.dxl_list = HAND_R_DXL_ID_LIST
             self.read_write_frequency = 50
+            self.shm_joint_command = MM.RIGHT_HAND_JOINT_COMMAND
+            self.shm_joint_state = MM.RIGHT_HAND_JOINT_STATE
+            self.shm_dxl_state = MM.RIGHT_HAND_DXL_STATE
         elif self.chain == CHAIN_HAND_L:
+            self.chain_name = 'dxl_left_hand'
+            self.chain_string = 'Left Hand'
+            self.chain_id = -3
             self.dxl_port = HAND_L_DXL_PORT
             self.dxl_list = HAND_L_DXL_ID_LIST
             self.read_write_frequency = 50
-        # elif self.chain == CHAIN_HAND:
-        #     self.dxl_port = HAND_R_DXL_PORT
-        #     self.dxl_list = HAND_DXL_ID_LIST
-        #     self.read_write_frequency = 25
+            self.shm_joint_command = MM.LEFT_HAND_JOINT_COMMAND
+            self.shm_joint_state = MM.LEFT_HAND_JOINT_STATE
+            self.shm_dxl_state = MM.LEFT_HAND_DXL_STATE
 
         # DXL manager
         self.dam = dxl_actuator_manager.DXLActuatorManager(port=self.dxl_port, baudrate=self.dxl_baudrate)
@@ -53,68 +61,82 @@ class DXLControlManager(object):
         self.dxl_num       = len(self.dxl_list)
         self.dxl_num_range = range(self.dxl_num)
 
-        self.dxl_temperature_list = [20] * self.dxl_num
-        self.dxl_voltage_list     = [ 5] * self.dxl_num
+        self.dxl_temperatures = np.array([0.] * self.dxl_num)
+        self.dxl_voltages     = np.array([0.] * self.dxl_num)
+        self.dxl_errors       = np.array([0b10000000] * self.dxl_num)  # 0 bit： Input Voltage
+                                                                       # 2 bit： Overheat
+                                                                       # 4 bit： Electrical Shock
+                                                                       # 5 bit： Overload
+                                                                       # 7 bit： Offline
 
-        self.dxl_operating_mode_list = [-99] * self.dxl_num
-        self.dxl_enable_status_list  = [-99] * self.dxl_num
+        self.dxl_operating_modes = np.array([-99] * self.dxl_num)
+        self.dxl_enable_statuses = np.array([-99] * self.dxl_num)
 
-        self.dxl_proportional_gain_list = [0] * self.dxl_num
-        self.dxl_derivative_gain_list   = [0] * self.dxl_num
+        self.dxl_proportional_gains = np.array([0] * self.dxl_num)
+        self.dxl_derivative_gains   = np.array([0] * self.dxl_num)
 
-        self.dxl_filtered_velocity_list = [0] * self.dxl_num
-        self.dxl_filtered_position_list = [0] * self.dxl_num
-        self.dxl_filtered_current_list  = [0] * self.dxl_num
+        self.dxl_positions  = np.array([0.] * self.dxl_num)
+        self.dxl_velocities = np.array([0.] * self.dxl_num)
+        self.dxl_currents   = np.array([0.] * self.dxl_num)
+
+        self.joint_positions  = np.array([0.] * self.dxl_num)
+        self.joint_velocities = np.array([0.] * self.dxl_num)
+        self.joint_torques    = np.array([0.] * self.dxl_num)
+
+        self.idxes_position = np.arange(self.dxl_num * 0, self.dxl_num * 1)
+        self.idxes_velocity = np.arange(self.dxl_num * 1, self.dxl_num * 2)
+        self.idxes_torque   = np.arange(self.dxl_num * 2, self.dxl_num * 3)
+        self.idxes_current  = np.arange(self.dxl_num * 2, self.dxl_num * 3)
 
         # self.communication_error_count     = 0
         # self.communication_error_threshold = 10
-
-        # self.check_enable_status            = False
+        
         self.update_temperature_and_voltage = False
+        self.check_hardware_error           = False
 
-        # initialization
+    def initialize(self):
+        """
+        Initialization
+        """
+        self.shm_joint_command.set(opt='default')
+
         for dxl in self.dxl_list:
             self.dam.reboot([dxl])
         time.sleep(1)
 
         self.check_dxl()
         self.setup_group_sync()
-        self.set_enable_status(values=[self.dam.enable_status['disable']]*self.dxl_num)
-        # self.setup_config()
-        self.set_operating_mode(values=[self.dam.operating_mode['current-based position']]*self.dxl_num)
+        self.set_enable_status(values=np.array([self.dam.enable_status['disable']] * self.dxl_num))
+        self.set_operating_mode(values=np.array([self.dam.operating_mode['current-based position']] * self.dxl_num))
         self.setup_config()
 
     def check_dxl(self):
         """
         Ping all DXLs
         """
-        # ping
-        offline = [True] * self.dxl_num
-        error   = [True] * self.dxl_num
+        print()
         for idx, dxl in enumerate(self.dxl_list):
             trial = 0
             print("Pinging DXL %02d ..." % dxl)
-            while offline[idx]:
+            while self.dxl_errors[idx] >> 7 & 1:
                 ping_info = self.dam.ping([dxl])
                 if ping_info[0][1] == COMM_SUCCESS:
-                    offline[idx] = False
-                    print("Pinging DXL %02d Succeed." % dxl)
+                    cprint("Pinging DXL %02d Succeed." % dxl, 'green')
                     for jdx in range(3):
                         error_info, _ = self.dam.read([dxl], [DXL_REGISTER_HARDWARE_ERROR_STATUS])
                         if error_info[0][0] == 0:
-                            error[idx] = False
                             if jdx > 0:
                                 print("Clearing Error Succeed!")
                             break
                         else:
                             if jdx == 0:
-                                print(error_info[0][0])
                                 cprint("DXL %02d ERROR: " % dxl + self.dam.decode_error(error_info[0][0]) + ". Rebooting Now ...", 'red')
                             elif jdx == 2:
                                 cprint("Clearing Error Failed!", 'red')
                                 break
                             self.dam.reboot([dxl])
                             time.sleep(1)
+                    self.dxl_errors[idx] = error_info[0][0]
                 else:
                     trial += 1
                     if trial == 2:
@@ -122,11 +144,16 @@ class DXLControlManager(object):
                     elif trial >= 6:
                         cprint("DXL %02d Offline!!!" % dxl, 'red')
                         break
-                    time.sleep(0.5)
+                    time.sleep(0.1)
             print()
             time.sleep(0.1)
-            
-        if sum(offline) != 0 or sum(error) != 0:
+
+        self.set_states()
+
+        val = 0
+        for idx in range(self.dxl_num):
+            val += self.dxl_errors[idx] & 0b11111111
+        if val != 0:
             raise RDS.DXL_ERROR
 
     def setup_config(self):
@@ -164,17 +191,31 @@ class DXLControlManager(object):
         self.gsw_torque_enable = self.dam.sync_write_setup(self.dxl_list, [DXL_REGISTER_TORQUE_ENABLE])
         self.gsr_torque_enable = self.dam.sync_read_setup(self.dxl_list, [DXL_REGISTER_TORQUE_ENABLE])
 
-        # position PID
-        self.gsw_position_pid = self.dam.sync_write_setup(self.dxl_list, [DXL_REGISTER_POSITION_D_GAIN, DXL_REGISTER_POSITION_I_GAIN, DXL_REGISTER_POSITION_P_GAIN])
+        # # position PID
+        # self.gsw_position_pid_gains = self.dam.sync_write_setup(self.dxl_list, [DXL_REGISTER_POSITION_D_GAIN, DXL_REGISTER_POSITION_I_GAIN, DXL_REGISTER_POSITION_P_GAIN])
+
+        # position P
+        self.gsw_position_p_gain = self.dam.sync_write_setup(self.dxl_list, [DXL_REGISTER_POSITION_P_GAIN])
+        self.gsr_position_p_gain = self.dam.sync_read_setup(self.dxl_list, [DXL_REGISTER_POSITION_P_GAIN])
+
+        # position D
+        self.gsw_position_d_gain = self.dam.sync_write_setup(self.dxl_list, [DXL_REGISTER_POSITION_D_GAIN])
+        self.gsr_position_d_gain = self.dam.sync_read_setup(self.dxl_list, [DXL_REGISTER_POSITION_D_GAIN])
 
         # goal position
         self.gsw_goal_position = self.dam.sync_write_setup(self.dxl_list, [DXL_REGISTER_GOAL_POSITION])
 
+        # # present velocity, position
+        # self.gsr_present_velocity_position = self.dam.sync_read_setup(self.dxl_list, [DXL_REGISTER_PRESENT_VELOCITY, DXL_REGISTER_PRESENT_POSITION])
+        
         # present current, velocity, position
         self.gsr_present_current_velocity_position = self.dam.sync_read_setup(self.dxl_list, [DXL_REGISTER_PRESENT_CURRENT, DXL_REGISTER_PRESENT_VELOCITY, DXL_REGISTER_PRESENT_POSITION])
 
         # present voltage, temperature
         self.gsr_present_voltage_temperature = self.dam.sync_read_setup(self.dxl_list, [DXL_REGISTER_PRESENT_INPUT_VOLTAGE, DXL_REGISTER_PRESENT_TEMPERATURE])
+
+        # hardware error
+        self.gsr_hardware_error = self.dam.sync_read_setup(self.dxl_list, [DXL_REGISTER_HARDWARE_ERROR_STATUS])
 
         print("Setting Group Sync Succeed.", end='\n\n')
 
@@ -183,135 +224,168 @@ class DXLControlManager(object):
         Get joint states and set joint commands
         """
         try:
-            if self.update_temperature_and_voltage:
-                data_vt = self.dam.sync_read(self.gsr_present_voltage_temperature)
-                if data_vt is not None:
+            if self.check_hardware_error:
+                dxl_error_info = self.dam.sync_read(self.gsr_hardware_error)
+                if dxl_error_info is not None:
                     for idx, dxl in enumerate(self.dxl_list):
-                        self.dxl_voltage_list[idx]     = data_vt[idx][0] * 0.1
-                        self.dxl_temperature_list[idx] = data_vt[idx][1]
-                        if self.dxl_temperature_list[idx] > 70:
-                            cprint("DXL %02d HIGH TERPERATURE!!! " % dxl + "Detected Temperature: {:.2f}°C".format(self.dxl_temperature_list[idx]), 'yellow')
-                        if self.dxl_voltage_list[idx] < 3:
-                            cprint("DXL %02d LOW VOLTAGE!!! " % dxl + "Detected Voltage: {:.2f}V".format(self.dxl_voltage_list[idx]), 'yellow')
-                self.update_temperature_and_voltage = False
+                        self.dxl_errors[idx] = dxl_error_info[idx][0]
+                        if self.dxl_errors[idx] != 0:
+                            cprint("DXL %02d HARDWARE ERROR!!! Detected Error: " % dxl + self.dam.decode_error(self.dxl_errors[idx]) + ". Rebooting Now ...", 'red')
+                            self.dam.reboot([dxl])
+                            self.dxl_enable_statuses[idx]    = -99
+                            self.dxl_operating_modes[idx]    = -99
+                            self.dxl_proportional_gains[idx] = 0
+                            self.dxl_derivative_gains[idx]   = 0
+                # self.check_hardware_error = False
+            elif self.update_temperature_and_voltage:
+                dxl_vt_info = self.dam.sync_read(self.gsr_present_voltage_temperature)
+                if dxl_vt_info is not None:
+                    for idx, dxl in enumerate(self.dxl_list):
+                        self.dxl_voltages[idx]     = dxl_vt_info[idx][0] * 0.1
+                        self.dxl_temperatures[idx] = dxl_vt_info[idx][1]
+                        if self.dxl_temperatures[idx] > 70:
+                            cprint("DXL %02d HIGH TERPERATURE!!! " % dxl + "Detected Temperature: {:.2f}°C".format(self.dxl_temperatures[idx]), 'yellow')
+                        if self.dxl_voltages[idx] < 3:
+                            cprint("DXL %02d LOW VOLTAGE!!! " % dxl + "Detected Voltage: {:.2f}V".format(self.dxl_voltages[idx]), 'yellow')
+                # self.update_temperature_and_voltage = False
             else:
-                data_ivp = self.dam.sync_read(self.gsr_present_current_velocity_position)
-
-                if data_ivp is not None:
+                dxl_ivp_info = self.dam.sync_read(self.gsr_present_current_velocity_position)
+                if dxl_ivp_info is not None:
                     for idx in self.dxl_num_range:
-                        self.dxl_filtered_current_list[idx]  = MF.exp_filter(self.dxl_filtered_current_list[idx],  data_ivp[idx][0], 0.1)
-                        self.dxl_filtered_velocity_list[idx] = MF.exp_filter(self.dxl_filtered_velocity_list[idx], data_ivp[idx][1], 0.1)
-                        self.dxl_filtered_position_list[idx] = MF.exp_filter(self.dxl_filtered_position_list[idx], data_ivp[idx][2], 0.1)
+                        self.dxl_currents[idx]   = MF.exp_filter(self.dxl_currents[idx],   dxl_ivp_info[idx][0], 0.1)
+                        self.dxl_velocities[idx] = MF.exp_filter(self.dxl_velocities[idx], dxl_ivp_info[idx][1], 0.1)
+                        self.dxl_positions[idx]  = MF.exp_filter(self.dxl_positions[idx],  dxl_ivp_info[idx][2], 0.1)
 
-            # update joint states
-            if self.chain == CHAIN_HAND_R:
-                dxl_data = {'dxl_positions':    np.array(self.dxl_filtered_position_list),
-                            'dxl_velocities':   np.array(self.dxl_filtered_velocity_list),
-                            'dxl_currents':     np.array(self.dxl_filtered_current_list),
-                            'dxl_temperatures': np.array(self.dxl_temperature_list),
-                            'dxl_voltages':     np.array(self.dxl_voltage_list)}
-                MM.RIGHT_HAND_DXL_STATE.set(dxl_data)
-                joint_data = {'joint_positions':  KIN.motor2joint(0, +3, 0, np.array(self.dxl_filtered_position_list)),
-                              'joint_velocities': KIN.motor2joint(0, +3, 1, np.array(self.dxl_filtered_velocity_list)),
-                              'joint_torques':    KIN.motor2joint(0, +3, 2, np.array(self.dxl_filtered_current_list))}
-                MM.RIGHT_HAND_JOINT_STATE.set(joint_data)
-                pos_data = KIN.joint2motor(0, +3, 0, positions)
-            elif self.chain == CHAIN_HAND_L:
-                dxl_data = {'dxl_positions':    np.array(self.dxl_filtered_position_list),
-                            'dxl_velocities':   np.array(self.dxl_filtered_velocity_list),
-                            'dxl_currents':     np.array(self.dxl_filtered_current_list),
-                            'dxl_temperatures': np.array(self.dxl_temperature_list),
-                            'dxl_voltages':     np.array(self.dxl_voltage_list)}
-                MM.LEFT_HAND_DXL_STATE.set(dxl_data)
-                joint_data = {'joint_positions':  KIN.motor2joint(0, -3, 0, np.array(self.dxl_filtered_position_list)),
-                              'joint_velocities': KIN.motor2joint(0, -3, 1, np.array(self.dxl_filtered_velocity_list)),
-                              'joint_torques':    KIN.motor2joint(0, -3, 2, np.array(self.dxl_filtered_current_list))}
-                MM.LEFT_HAND_JOINT_STATE.set(joint_data)
-                pos_data = KIN.joint2motor(0, -3, 0, positions)
-            # elif self.chain == CHAIN_HAND:
-            #     dxl_data = {'dxl_positions':    np.array(self.dxl_filtered_position_list[0:7]),
-            #                 'dxl_velocities':   np.array(self.dxl_filtered_velocity_list[0:7]),
-            #                 'dxl_currents':     np.array(self.dxl_filtered_current_list[0:7]),
-            #                 'dxl_temperatures': np.array(self.dxl_temperature_list[0:7]),
-            #                 'dxl_voltages':     np.array(self.dxl_voltage_list[0:7])}
-            #     MM.RIGHT_HAND_DXL_STATE.set(dxl_data)
-            #     joint_data = {'joint_positions':  KIN.motor2joint(0, +3, 0, np.array(self.dxl_filtered_position_list[0:7])),
-            #                   'joint_velocities': KIN.motor2joint(0, +3, 1, np.array(self.dxl_filtered_velocity_list[0:7])),
-            #                   'joint_torques':    KIN.motor2joint(0, +3, 2, np.array(self.dxl_filtered_current_list[0:7]))}
-            #     MM.RIGHT_HAND_JOINT_STATE.set(joint_data)
-            #     dxl_data = {'dxl_positions':    np.array(self.dxl_filtered_position_list[7:14]),
-            #                 'dxl_velocities':   np.array(self.dxl_filtered_velocity_list[7:14]),
-            #                 'dxl_currents':     np.array(self.dxl_filtered_current_list[7:14]),
-            #                 'dxl_temperatures': np.array(self.dxl_temperature_list[7:14]),
-            #                 'dxl_voltages':     np.array(self.dxl_voltage_list[7:14])}
-            #     MM.LEFT_HAND_DXL_STATE.set(dxl_data)
-            #     joint_data = {'joint_positions':  KIN.motor2joint(0, -3, 0, np.array(self.dxl_filtered_position_list[7:14])),
-            #                   'joint_velocities': KIN.motor2joint(0, -3, 1, np.array(self.dxl_filtered_velocity_list[7:14])),
-            #                   'joint_torques':    KIN.motor2joint(0, -3, 2, np.array(self.dxl_filtered_current_list[7:14]))}
-            #     MM.LEFT_HAND_JOINT_STATE.set(joint_data)
-            #     pos_data = np.concatenate((KIN.joint2motor(0, +3, 0, positions[0:7]), KIN.joint2motor(0, -3, 0, positions[7:14])))
+                    qp, _ = KIN.motor_joint_map(0, self.chain_id, np.array([3., 0.]), np.hstack((self.dxl_positions, self.dxl_velocities, self.dxl_currents)), np.zeros(21))
 
-            goal_position_list = [[int(pos_data[idx])] for idx in self.dxl_num_range]
-            # print(goal_position_list)
-            self.dam.sync_write(self.gsw_goal_position, goal_position_list)
+                    self.joint_positions  = qp[self.idxes_position]
+                    self.joint_velocities = qp[self.idxes_velocity]
+                    self.joint_torques    = qp[self.idxes_torque]
+
+            self.set_states()
+
+            # goal position
+            _, pos_data = KIN.motor_joint_map(0, self.chain_id, np.array([0., 1.]), np.zeros(7), positions)
+            self.dam.sync_write(self.gsw_goal_position, [[int(pos)] for pos in pos_data])
+
+            # pd gain
+            self.set_pd_gain(p_gains, d_gains)
+
         except KeyboardInterrupt:
             raise KeyboardInterrupt
         except Exception as error:
             traceback.print_exc()
             cprint("Communication Fail!!!", 'red')
 
+        if self.check_hardware_error:
+            self.check_hardware_error = False
+
         if self.update_temperature_and_voltage:
             self.update_temperature_and_voltage = False
+
+    def set_states(self):
+        """
+        Set DXL and joint states to shared memory
+        """
+        dxl_data = {'dxl_positions':    self.dxl_positions,
+                    'dxl_velocities':   self.dxl_velocities,
+                    'dxl_currents':     self.dxl_currents,
+                    'dxl_temperatures': self.dxl_temperatures,
+                    'dxl_voltages':     self.dxl_voltages,
+                    'dxl_errors':       self.dxl_errors}
+        joint_data = {'joint_positions':  self.joint_positions,
+                      'joint_velocities': self.joint_velocities,
+                      'joint_torques':    self.joint_torques}
+        self.shm_dxl_state.set(dxl_data)
+        self.shm_joint_state.set(joint_data)
+
+    def set_pd_gain(self, p_values, d_values):
+        """
+        Set DXL pd gain
+        """
+        # p gain
+        if (self.dxl_proportional_gains != p_values).any():
+            p_values = [int(p_values[idx]) for idx in self.dxl_num_range]
+            self.dam.sync_write(self.gsw_position_p_gain, [[kp] for kp in p_values])
+            # time.sleep(0.01)
+            p_gain_info = self.dam.sync_read(self.gsr_position_p_gain)
+            if p_gain_info is not None:
+                self.dxl_proportional_gains = np.array([val[0] for val in p_gain_info])
+
+            if (self.dxl_proportional_gains != p_values).any():
+                print("Setting P Gain Failed. Current P Gain:", self.dxl_proportional_gains, end='\n\n')
+            else:
+                print("Setting P Gain Succeed. Current P Gain:", self.dxl_proportional_gains, end='\n\n')
+
+        # d gain
+        if (self.dxl_derivative_gains != d_values).any():
+            d_values = [int(d_values[idx]) for idx in self.dxl_num_range]
+            self.dam.sync_write(self.gsw_position_d_gain, [[kd] for kd in d_values])
+            # time.sleep(0.01)
+            d_gain_info = self.dam.sync_read(self.gsr_position_d_gain)
+            if d_gain_info is not None:
+                self.dxl_derivative_gains = np.array([val[0] for val in d_gain_info])
+
+            if (self.dxl_derivative_gains != d_values).any():
+                print("Setting D Gain Failed. Current D Gain:", self.dxl_derivative_gains, end='\n\n')
+            else:
+                print("Setting D Gain Succeed. Current D Gain:", self.dxl_derivative_gains, end='\n\n')
 
     def set_enable_status(self, values):
         """
         Set DXL enable status
         """
-        if self.dxl_enable_status_list != values:
-            self.dam.sync_write(self.gsw_torque_enable, [[int(val)] for val in values])
-            time.sleep(0.01)
+        if (self.dxl_enable_statuses != values).any():
+            values = [int(values[idx]) for idx in self.dxl_num_range]
+            self.dam.sync_write(self.gsw_torque_enable, [[val] for val in values])
+            # time.sleep(0.01)
             dxl_enable_info = self.dam.sync_read(self.gsr_torque_enable)
             if dxl_enable_info is not None:
-                self.dxl_enable_status_list = [val[0] for val in dxl_enable_info]
+                self.dxl_enable_statuses = np.array([val[0] for val in dxl_enable_info])
 
-            if self.dxl_enable_status_list == values:
-                print("Setting Enable Status Succeed. Current Enable Status:", self.dxl_enable_status_list, end='\n\n')
+            if (self.dxl_enable_statuses != values).any():
+                print("Setting Enable Status Failed. Current Enable Status:", self.dxl_enable_statuses, end='\n\n')
             else:
-                print("Setting Enable Status Failed. Current Enable Status:", self.dxl_enable_status_list, end='\n\n')
+                print("Setting Enable Status Succeed. Current Enable Status:", self.dxl_enable_statuses, end='\n\n')
 
     def set_operating_mode(self, values):
         """
         Set DXL operating mode
         """
-        if self.dxl_operating_mode_list != values:
-            self.dam.sync_write(self.gsw_operating_mode, [[int(val)] for val in values])
-            time.sleep(0.01)
+        if (self.dxl_operating_modes != values).any():
+            values = [int(values[idx]) for idx in self.dxl_num_range]
+            self.dam.sync_write(self.gsw_operating_mode, [[val] for val in values])
+            # time.sleep(0.01)
             dxl_mode_info = self.dam.sync_read(self.gsr_operating_mode)
             if dxl_mode_info is not None:
-                self.dxl_operating_mode_list = [val[0] for val in dxl_mode_info]
+                self.dxl_operating_modes = np.array([val[0] for val in dxl_mode_info])
 
-            if self.dxl_operating_mode_list == values:
-                print("Setting Operating Mode Succeed. Current Operating Mode:", self.dxl_operating_mode_list, end='\n\n')
+            if (self.dxl_operating_modes != values).any():
+                print("Setting Operating Mode Failed. Current Operating Mode:", self.dxl_operating_modes, end='\n\n')
             else:
-                print("Setting Operating Mode Failed. Current Operating Mode:", self.dxl_operating_mode_list, end='\n\n')
+                print("Setting Operating Mode Succeed. Current Operating Mode:", self.dxl_operating_modes, end='\n\n')
 
 
 def main_loop():
     Themis = RDS.RobotDataManager()
 
     read_write_frequency                     = dcm.read_write_frequency
-    update_temperature_and_voltage_frequency = 1
-    check_thread_frequency                   = 10
+    check_hardware_error_frequency           = 0.51
+    update_temperature_and_voltage_frequency = 1.01
+    check_thread_frequency                   = 10.01
 
     read_write_duration                     = 1. / read_write_frequency
+    check_hardware_error_duration           = 1. / check_hardware_error_frequency
     update_temperature_and_voltage_duration = 1. / update_temperature_and_voltage_frequency
     check_thread_duration                   = 1. / check_thread_frequency
 
     last_read_write_time                     = time.perf_counter()
+    last_check_hardware_error_time           = time.perf_counter()
     last_update_temperature_and_voltage_time = time.perf_counter()
     last_check_thread_time                   = time.perf_counter()
 
-    loop_duration = read_write_duration
+    loop_duration  = read_write_duration
+    loop_duration2 = loop_duration * 1.5
 
     thread_check = False
 
@@ -324,14 +398,20 @@ def main_loop():
         last_check_thread_elapse = loop_start_time - last_check_thread_time
         if last_check_thread_elapse > check_thread_duration:
             last_check_thread_time = loop_start_time
-            if Themis.thread_issue(thread_name=chain_name):
+            if Themis.thread_issue(thread_name=dcm.chain_name):
                 Themis.stop_threading()
 
-        if not thread_check and loop_start_time - t0 > 1:
+        if not thread_check and loop_start_time - t0 > 1.:
             cprint("THREAD IS DOING GREAT!", 'green')
-            MM.THREAD_STATE.set({chain_name: np.array([1])}, opt='update')  # thread is running
+            MM.THREAD_STATE.set({dcm.chain_name: np.array([1])}, opt='update')  # thread is running
             thread_check = True
         
+        # check hardware error
+        last_check_hardware_error_elapse = loop_start_time - last_check_hardware_error_time
+        if last_check_hardware_error_elapse > check_hardware_error_duration:
+            last_check_hardware_error_time = loop_start_time
+            dcm.check_hardware_error = True
+            
         # update temperature & voltage
         last_update_temperature_and_voltage_elapse = loop_start_time - last_update_temperature_and_voltage_time
         if last_update_temperature_and_voltage_elapse > update_temperature_and_voltage_duration:
@@ -339,53 +419,20 @@ def main_loop():
             dcm.update_temperature_and_voltage = True
         
         # read/write DXL
-        # last_read_write_elapse = loop_start_time - last_read_write_time
-        # if last_read_write_elapse > read_write_duration:
-        #     last_read_write_time = loop_start_time
-
-        #     if dcm.chain == CHAIN_HAND_R:
-        #         commands = MM.RIGHT_HAND_JOINT_COMMAND.get()
-        #     elif dcm.chain == CHAIN_HAND_L:
-        #         commands = MM.LEFT_HAND_JOINT_COMMAND.get()
-        #     # elif dcm.chain == CHAIN_HAND:
-        #     #     right_hand_commands = MM.RIGHT_HAND_JOINT_COMMAND.get()
-        #     #     left_hand_commands = MM.LEFT_HAND_JOINT_COMMAND.get()
-        #     #     for key in list(commands.keys()):
-        #     #         commands[key] = np.concatenate((right_hand_commands[key], left_hand_commands[key]))
-
-        #     # need to change mode first before sending command
-        #     dcm.set_operating_mode(values=commands['dxl_operating_modes'].tolist())
-
-        #     dcm.read_write_dxl(positions=commands['goal_joint_positions'],
-        #                        p_gains=commands['dxl_proportional_gains'], d_gains=commands['dxl_derivative_gains'])
-
-        #     dcm.set_enable_status(values=commands['dxl_enable_statuses'].tolist())
-
-        #     if last_read_write_elapse > read_write_duration * 1.5:
-        #         cprint("Delayed " + str(1e3 * (last_read_write_elapse - read_write_duration))[0:5] + " ms", 'yellow')
-
-        if dcm.chain == CHAIN_HAND_R:
-            commands = MM.RIGHT_HAND_JOINT_COMMAND.get()
-        elif dcm.chain == CHAIN_HAND_L:
-            commands = MM.LEFT_HAND_JOINT_COMMAND.get()
-        # elif dcm.chain == CHAIN_HAND:
-        #     right_hand_commands = MM.RIGHT_HAND_JOINT_COMMAND.get()
-        #     left_hand_commands = MM.LEFT_HAND_JOINT_COMMAND.get()
-        #     for key in list(commands.keys()):
-        #         commands[key] = np.concatenate((right_hand_commands[key], left_hand_commands[key]))
-
+        commands = dcm.shm_joint_command.get()
+        
         # need to change mode first before sending command
-        dcm.set_operating_mode(values=commands['dxl_operating_modes'].tolist())
+        dcm.set_operating_mode(values=commands['dxl_operating_modes'])
 
         dcm.read_write_dxl(positions=commands['goal_joint_positions'],
-                            p_gains=commands['dxl_proportional_gains'], d_gains=commands['dxl_derivative_gains'])
+                           p_gains=commands['dxl_proportional_gains'], d_gains=commands['dxl_derivative_gains'])
 
-        dcm.set_enable_status(values=commands['dxl_enable_statuses'].tolist())
+        dcm.set_enable_status(values=commands['dxl_enable_statuses'])
 
         # check time to ensure the thread stays at a consistent running loop
         loop_elapsed_time = time.perf_counter() - loop_start_time
-        if loop_elapsed_time > loop_duration * 1.5:
-            cprint("Delayed " + str(1e3 * (loop_elapsed_time - loop_duration))[0:5] + " ms", 'yellow')
+        if loop_elapsed_time > loop_duration2:
+            cprint("Delayed %.2f ms" % (1e3 * (loop_elapsed_time - loop_duration)), 'yellow')
         elif loop_elapsed_time < loop_duration:
             # time.sleep(max(0, loop_duration - loop_elapsed_time - 5e-5))
             Themis.delay_time(loop_duration - loop_elapsed_time, sim=False)
@@ -396,28 +443,22 @@ if __name__ == '__main__':
         chain = input("Communicate right hand (rh) or left hand (lh) chain? ")
         if chain == 'rh':
             dcm = DXLControlManager(chain=CHAIN_HAND_R)
-            chain_name = 'dxl_right_hand'
-            MM.RIGHT_HAND_JOINT_COMMAND.set(opt='default')
-            commands = MM.RIGHT_HAND_JOINT_COMMAND.get()
-            print("====== THEMIS Right Hand DXL Actuator Communication Thread is running at", dcm.read_write_frequency, "Hz... ======")
         elif chain == 'lh':
             dcm = DXLControlManager(chain=CHAIN_HAND_L)
-            chain_name = 'dxl_left_hand'
-            MM.LEFT_HAND_JOINT_COMMAND.set(opt='default')
-            commands = MM.LEFT_HAND_JOINT_COMMAND.get()
-            print("====== THEMIS Left Hand DXL Actuator Communication Thread is running at",  dcm.read_write_frequency, "Hz... ======")
+        dcm.initialize()
+        print("====== THEMIS", dcm.chain_string, "DXL Actuator Communication Thread is running at", dcm.read_write_frequency, "Hz... ======")
 
         main_loop()
     except RDS.DXL_ERROR:
         cprint("DXL IN ERROR! TERMINATE NOW!", 'red')
-        MM.THREAD_STATE.set({chain_name: np.array([3])}, opt='update')  # DXL in error
+        MM.THREAD_STATE.set({dcm.chain_name: np.array([3])}, opt='update')  # DXL in error
     except RDS.THREAD_STOP:
         cprint("THREAD STOPPED PEACEFULLY!", 'light_grey')
-        MM.THREAD_STATE.set({chain_name: np.array([0])}, opt='update')  # thread is stopped
+        MM.THREAD_STATE.set({dcm.chain_name: np.array([0])}, opt='update')  # thread is stopped
     except (Exception, KeyboardInterrupt) as error:
         traceback.print_exc()
         cprint("THREAD IN ERROR! TERMINATE NOW!", 'red')
-        MM.THREAD_STATE.set({chain_name: np.array([2])}, opt='update')  # thread in error
+        MM.THREAD_STATE.set({dcm.chain_name: np.array([2])}, opt='update')  # thread in error
     finally:
         try:
             dcm.set_enable_status([0] * dcm.dxl_num)

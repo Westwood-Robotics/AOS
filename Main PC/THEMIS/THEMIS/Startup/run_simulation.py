@@ -3,9 +3,9 @@ __author__    = "Westwood Robotics Corporation"
 __email__     = "info@westwoodrobotics.io"
 __copyright__ = "Copyright 2026 Westwood Robotics Corporation"
 __date__      = "September 12, 2023"
-__update__    = "August 25, 2025"
+__update__    = "September 11, 2026"
 __project__   = "AOS"
-__version__   = "0.2.4"
+__version__   = "0.4.0"
 __status__    = "Production"
 
 '''
@@ -22,10 +22,11 @@ import Library.ROBOT_MODEL.THEMIS_dynamics as DYN
 import Library.ROBOT_MODEL.THEMIS_kinematics as KIN
 from Play.config import *
 from termcolor import cprint
-from Startup.reset_memory import *
+# from Startup.reset_memory import *
 from Setting.Macros.model_macros import *
 from Setting.Macros.constant_macros import *
 from Setting.Macros.locomotion_macros import *
+from Play.Manipulation.manipulation_macros import *
 from Library.THEMIS_GYM.GAZEBO_INTERFACE import Manager as gazint
 
 
@@ -66,6 +67,9 @@ class GazeboSimulator:
         self.accel = np.zeros(3)
         self.omega = np.zeros(3)
 
+        self.p_wb = np.zeros(3)
+        self.v_wb = np.zeros(3)
+
         self.foot_contact_state = np.zeros(2)
         self.foot_contact_force = np.zeros((2, 3))
         self.foot_contact_for_thres = 25.0
@@ -100,26 +104,29 @@ class GazeboSimulator:
         q_leg_r = KIN.foot_IK(+1, 0, R_ba_r, p_ba_r, np.zeros(6))[0, :]
         q_leg_l = KIN.foot_IK(-1, 0, R_ba_l, p_ba_l, np.zeros(6))[0, :]
 
-        print(q_leg_r)
-        print(q_leg_l)
+        # print(q_leg_r)
+        # print(q_leg_l)
         
         # for sitting
         # q_leg_r = np.array([0., 0., +1.4, -1.85, +0.55, 0.])
         # q_leg_l = np.array([0., 0., +1.6, -1.85, +0.55, 0.])
 
         # arm pose
-        q_arm_r = np.array([-0.20, +1.40, +1.57, +0.40, -0.00, -0.00, -1.50])
-        q_arm_l = np.array([-0.20, -1.40, -1.57, -0.40, +0.00, +0.00, +1.50])
+        # q_arm_r = np.array([-0.20, +1.40, +1.57, +0.40, -0.00, -0.00, -1.50])
+        # q_arm_l = np.array([-0.20, -1.40, -1.57, -0.40, +0.00, +0.00, +1.50])
+        q_arm_r = np.array(NOMINAL_ARM_POSE[IDLE][RIGHT])
+        q_arm_l = np.array(NOMINAL_ARM_POSE[IDLE][LEFT])
 
         # head pose
         q_head = np.array([0.0, 0.0])
 
         # initial pose
-        self.initial_pose = np.concatenate((KIN.joint2motor(1, +1, 0, q_leg_r), 
-                                            KIN.joint2motor(1, -1, 0, q_leg_l), 
-                                            KIN.joint2motor(1, +2, 0, q_arm_r), 
-                                            KIN.joint2motor(1, -2, 0, q_arm_l), 
-                                            KIN.joint2motor(1,  0, 0, q_head)))
+        # self.initial_pose = np.concatenate((KIN.joint2motor(1, +1, 0, q_leg_r), 
+        #                                     KIN.joint2motor(1, -1, 0, q_leg_l), 
+        #                                     KIN.joint2motor(1, +2, 0, q_arm_r), 
+        #                                     KIN.joint2motor(1, -2, 0, q_arm_l), 
+        #                                     KIN.joint2motor(1,  0, 0, q_head)))
+        self.initial_pose = np.concatenate((q_leg_r, q_leg_l, q_arm_r, q_arm_l, q_head))
         self.simulator.reset_simulation(initial_pose=self.initial_pose.tolist())
 
         self.goal_positions = np.array(self.initial_pose)
@@ -219,23 +226,23 @@ class GazeboSimulator:
         dq_raw  = self.simulator.get_current_velocity()
         tau_raw = self.simulator.get_current_force()
 
-        q_raw[0:6]     = KIN.motor2joint(1, +1, 0, q_raw[0:6])
-        q_raw[6:12]    = KIN.motor2joint(1, -1, 0, q_raw[6:12])
-        q_raw[12:19]   = KIN.motor2joint(1, +2, 0, q_raw[12:19])
-        q_raw[19:26]   = KIN.motor2joint(1, -2, 0, q_raw[19:26])
-        q_raw[26:28]   = KIN.motor2joint(1,  0, 0, q_raw[26:28])
+        # q_raw[0:6]     = KIN.motor2joint(1, +1, 0, q_raw[0:6])
+        # q_raw[6:12]    = KIN.motor2joint(1, -1, 0, q_raw[6:12])
+        # q_raw[12:19]   = KIN.motor2joint(1, +2, 0, q_raw[12:19])
+        # q_raw[19:26]   = KIN.motor2joint(1, -2, 0, q_raw[19:26])
+        # q_raw[26:28]   = KIN.motor2joint(1,  0, 0, q_raw[26:28])
 
-        dq_raw[0:6]    = KIN.motor2joint(1, +1, 1, dq_raw[0:6])
-        dq_raw[6:12]   = KIN.motor2joint(1, -1, 1, dq_raw[6:12])
-        dq_raw[12:19]  = KIN.motor2joint(1, +2, 1, dq_raw[12:19])
-        dq_raw[19:26]  = KIN.motor2joint(1, -2, 1, dq_raw[19:26])
-        dq_raw[26:28]  = KIN.motor2joint(1,  0, 1, dq_raw[26:28])
+        # dq_raw[0:6]    = KIN.motor2joint(1, +1, 1, dq_raw[0:6])
+        # dq_raw[6:12]   = KIN.motor2joint(1, -1, 1, dq_raw[6:12])
+        # dq_raw[12:19]  = KIN.motor2joint(1, +2, 1, dq_raw[12:19])
+        # dq_raw[19:26]  = KIN.motor2joint(1, -2, 1, dq_raw[19:26])
+        # dq_raw[26:28]  = KIN.motor2joint(1,  0, 1, dq_raw[26:28])
 
-        tau_raw[0:6]   = KIN.motor2joint(1, +1, 2, tau_raw[0:6])
-        tau_raw[6:12]  = KIN.motor2joint(1, -1, 2, tau_raw[6:12])
-        tau_raw[12:19] = KIN.motor2joint(1, +2, 2, tau_raw[12:19])
-        tau_raw[19:26] = KIN.motor2joint(1, -2, 2, tau_raw[19:26])
-        tau_raw[26:28] = KIN.motor2joint(1,  0, 2, tau_raw[26:28])
+        # tau_raw[0:6]   = KIN.motor2joint(1, +1, 2, tau_raw[0:6])
+        # tau_raw[6:12]  = KIN.motor2joint(1, -1, 2, tau_raw[6:12])
+        # tau_raw[12:19] = KIN.motor2joint(1, +2, 2, tau_raw[12:19])
+        # tau_raw[19:26] = KIN.motor2joint(1, -2, 2, tau_raw[19:26])
+        # tau_raw[26:28] = KIN.motor2joint(1,  0, 2, tau_raw[26:28])
 
         if ESTIMATION:
             q_raw   += np.random.randn(self.num_joints) * DEG2RAD * 0.01
@@ -286,7 +293,7 @@ class GazeboSimulator:
             omega_raw += np.random.randn(3) * 0.001
             alp = 0.1
         else:
-            alp = 0.0
+            alp = 0.1
 
         for idx in range(3):
             self.accel[idx] = MF.exp_filter(self.accel[idx], accel_raw[idx], alp)
@@ -302,26 +309,33 @@ class GazeboSimulator:
         """
         Calculate kinematics & dynamics and write it to shared memory
         """
-        q_leg_r  = self.q[0:6]
-        q_leg_l  = self.q[6:12]
-        dq_leg_r = self.dq[0:6]
-        dq_leg_l = self.dq[6:12]
+        # q_leg_r  = self.q[0:6]
+        # q_leg_l  = self.q[6:12]
+        # dq_leg_r = self.dq[0:6]
+        # dq_leg_l = self.dq[6:12]
 
-        q_arm_r  = self.q[12:19]
-        q_arm_l  = self.q[19:26]
-        dq_arm_r = self.dq[12:19]
-        dq_arm_l = self.dq[19:26]
+        # q_arm_r  = self.q[12:19]
+        # q_arm_l  = self.q[19:26]
+        # dq_arm_r = self.dq[12:19]
+        # dq_arm_l = self.dq[19:26]
 
-        q_head  = self.q[26:28]
-        dq_head = self.dq[26:28]
+        # q_head  = self.q[26:28]
+        # dq_head = self.dq[26:28]
+
+        p_wb = self.simulator.get_body_position()
+        v_wb = self.simulator.get_body_velocity()
+
+        for idx in range(3):
+            self.p_wb[idx] = MF.exp_filter(self.p_wb[idx], p_wb[idx], 0.1)
+            self.v_wb[idx] = MF.exp_filter(self.v_wb[idx], v_wb[idx], 0.1)
 
         R_wb = self.R_wb
         w_bb = self.omega
-        p_wb = self.simulator.get_body_position()
-        v_wb = self.simulator.get_body_velocity()
-        a_wb = self.simulator.get_body_rot_mat() @ self.accel + np.array([0., 0., GRAVITY_ACCEL])
-        v_bb = R_wb.T @ v_wb
-        a_bb = R_wb.T @ a_wb
+        # p_wb = self.simulator.get_body_position()
+        # v_wb = self.simulator.get_body_velocity()
+        a_wb = R_wb @ self.accel + np.array([0., 0., GRAVITY_ACCEL])
+        v_bb = R_wb.T @ self.v_wb
+        # a_bb = R_wb.T @ a_wb
         heading = np.arctan2(R_wb[1, 0], R_wb[0, 0])
 
         Jw_bb    = np.eye(3, 6)
@@ -330,76 +344,76 @@ class GazeboSimulator:
         
         dJvdq_wb = R_wb @ MF.hat(w_bb) @ v_bb
 
-        R_ba_r, w_ba_r, p_ba_r, v_ba_r, Jw_ba_r, dJwdq_ba_r, Jv_ba_r, dJvdq_ba_r = KIN.chain_FK(+1, 0, q_leg_r, dq_leg_r)
-        R_ba_l, w_ba_l, p_ba_l, v_ba_l, Jw_ba_l, dJwdq_ba_l, Jv_ba_l, dJvdq_ba_l = KIN.chain_FK(-1, 0, q_leg_l, dq_leg_l)
-        R_bf_r, w_bf_r, p_bf_r, v_bf_r, Jw_bf_r, dJwdq_bf_r, Jv_bf_r, dJvdq_bf_r = KIN.chain_FK(+1, 1, q_leg_r, dq_leg_r)
-        R_bf_l, w_bf_l, p_bf_l, v_bf_l, Jw_bf_l, dJwdq_bf_l, Jv_bf_l, dJvdq_bf_l = KIN.chain_FK(-1, 1, q_leg_l, dq_leg_l)
+        # R_ba_r, w_ba_r, p_ba_r, v_ba_r, Jw_ba_r, dJwdq_ba_r, Jv_ba_r, dJvdq_ba_r = KIN.chain_FK(+1, 0, q_leg_r, dq_leg_r)
+        # R_ba_l, w_ba_l, p_ba_l, v_ba_l, Jw_ba_l, dJwdq_ba_l, Jv_ba_l, dJvdq_ba_l = KIN.chain_FK(-1, 0, q_leg_l, dq_leg_l)
+        # R_bf_r, w_bf_r, p_bf_r, v_bf_r, Jw_bf_r, dJwdq_bf_r, Jv_bf_r, dJvdq_bf_r = KIN.chain_FK(+1, 1, q_leg_r, dq_leg_r)
+        # R_bf_l, w_bf_l, p_bf_l, v_bf_l, Jw_bf_l, dJwdq_bf_l, Jv_bf_l, dJvdq_bf_l = KIN.chain_FK(-1, 1, q_leg_l, dq_leg_l)
 
-        R_br_r, w_br_r, p_br_r, v_br_r, Jw_br_r, dJwdq_br_r, Jv_br_r, dJvdq_br_r = KIN.chain_FK(+2, 0, q_arm_r, dq_arm_r)
-        R_br_l, w_br_l, p_br_l, v_br_l, Jw_br_l, dJwdq_br_l, Jv_br_l, dJvdq_br_l = KIN.chain_FK(-2, 0, q_arm_l, dq_arm_l)
-        R_bh_r, w_bh_r, p_bh_r, v_bh_r, Jw_bh_r, dJwdq_bh_r, Jv_bh_r, dJvdq_bh_r = KIN.chain_FK(+2, 1, q_arm_r, dq_arm_r)
-        R_bh_l, w_bh_l, p_bh_l, v_bh_l, Jw_bh_l, dJwdq_bh_l, Jv_bh_l, dJvdq_bh_l = KIN.chain_FK(-2, 1, q_arm_l, dq_arm_l)
+        # R_br_r, w_br_r, p_br_r, v_br_r, Jw_br_r, dJwdq_br_r, Jv_br_r, dJvdq_br_r = KIN.chain_FK(+2, 0, q_arm_r, dq_arm_r)
+        # R_br_l, w_br_l, p_br_l, v_br_l, Jw_br_l, dJwdq_br_l, Jv_br_l, dJvdq_br_l = KIN.chain_FK(-2, 0, q_arm_l, dq_arm_l)
+        # R_bh_r, w_bh_r, p_bh_r, v_bh_r, Jw_bh_r, dJwdq_bh_r, Jv_bh_r, dJvdq_bh_r = KIN.chain_FK(+2, 1, q_arm_r, dq_arm_r)
+        # R_bh_l, w_bh_l, p_bh_l, v_bh_l, Jw_bh_l, dJwdq_bh_l, Jv_bh_l, dJvdq_bh_l = KIN.chain_FK(-2, 1, q_arm_l, dq_arm_l)
 
-        R_bc, w_bc, p_bc, v_bc, Jw_bc, dJwdq_bc, Jv_bc, dJvdq_bc = KIN.chain_FK(0, 1, q_head, dq_head)
+        # R_bc, w_bc, p_bc, v_bc, Jw_bc, dJwdq_bc, Jv_bc, dJvdq_bc = KIN.chain_FK(0, 1, q_head, dq_head)
 
-        R_wa_r, w_fa_r, p_wa_r, v_wa_r, Jw_fa_r, dJwdq_fa_r, Jv_wa_r, dJvdq_wa_r = KIN.base2world(R_wb, w_bb, p_wb, v_bb, R_ba_r, w_ba_r, p_ba_r, v_ba_r, Jw_ba_r, dJwdq_ba_r, Jv_ba_r, dJvdq_ba_r)
-        R_wa_l, w_fa_l, p_wa_l, v_wa_l, Jw_fa_l, dJwdq_fa_l, Jv_wa_l, dJvdq_wa_l = KIN.base2world(R_wb, w_bb, p_wb, v_bb, R_ba_l, w_ba_l, p_ba_l, v_ba_l, Jw_ba_l, dJwdq_ba_l, Jv_ba_l, dJvdq_ba_l)
-        R_wf_r, w_ff_r, p_wf_r, v_wf_r, Jw_ff_r, dJwdq_ff_r, Jv_wf_r, dJvdq_wf_r = KIN.base2world(R_wb, w_bb, p_wb, v_bb, R_bf_r, w_bf_r, p_bf_r, v_bf_r, Jw_bf_r, dJwdq_bf_r, Jv_bf_r, dJvdq_bf_r)
-        R_wf_l, w_ff_l, p_wf_l, v_wf_l, Jw_ff_l, dJwdq_ff_l, Jv_wf_l, dJvdq_wf_l = KIN.base2world(R_wb, w_bb, p_wb, v_bb, R_bf_l, w_bf_l, p_bf_l, v_bf_l, Jw_bf_l, dJwdq_bf_l, Jv_bf_l, dJvdq_bf_l)
+        # R_wa_r, w_fa_r, p_wa_r, v_wa_r, Jw_fa_r, dJwdq_fa_r, Jv_wa_r, dJvdq_wa_r = KIN.base2world(R_wb, w_bb, p_wb, v_bb, R_ba_r, w_ba_r, p_ba_r, v_ba_r, Jw_ba_r, dJwdq_ba_r, Jv_ba_r, dJvdq_ba_r)
+        # R_wa_l, w_fa_l, p_wa_l, v_wa_l, Jw_fa_l, dJwdq_fa_l, Jv_wa_l, dJvdq_wa_l = KIN.base2world(R_wb, w_bb, p_wb, v_bb, R_ba_l, w_ba_l, p_ba_l, v_ba_l, Jw_ba_l, dJwdq_ba_l, Jv_ba_l, dJvdq_ba_l)
+        # R_wf_r, w_ff_r, p_wf_r, v_wf_r, Jw_ff_r, dJwdq_ff_r, Jv_wf_r, dJvdq_wf_r = KIN.base2world(R_wb, w_bb, p_wb, v_bb, R_bf_r, w_bf_r, p_bf_r, v_bf_r, Jw_bf_r, dJwdq_bf_r, Jv_bf_r, dJvdq_bf_r)
+        # R_wf_l, w_ff_l, p_wf_l, v_wf_l, Jw_ff_l, dJwdq_ff_l, Jv_wf_l, dJvdq_wf_l = KIN.base2world(R_wb, w_bb, p_wb, v_bb, R_bf_l, w_bf_l, p_bf_l, v_bf_l, Jw_bf_l, dJwdq_bf_l, Jv_bf_l, dJvdq_bf_l)
 
-        R_wr_r, w_rr_r, p_wr_r, v_wr_r, Jw_rr_r, dJwdq_rr_r, Jv_wr_r, dJvdq_wr_r = KIN.base2world(R_wb, w_bb, p_wb, v_bb, R_br_r, w_br_r, p_br_r, v_br_r, Jw_br_r, dJwdq_br_r, Jv_br_r, dJvdq_br_r)
-        R_wr_l, w_rr_l, p_wr_l, v_wr_l, Jw_rr_l, dJwdq_rr_l, Jv_wr_l, dJvdq_wr_l = KIN.base2world(R_wb, w_bb, p_wb, v_bb, R_br_l, w_br_l, p_br_l, v_br_l, Jw_br_l, dJwdq_br_l, Jv_br_l, dJvdq_br_l)
-        R_wh_r, w_hh_r, p_wh_r, v_wh_r, Jw_hh_r, dJwdq_hh_r, Jv_wh_r, dJvdq_wh_r = KIN.base2world(R_wb, w_bb, p_wb, v_bb, R_bh_r, w_bh_r, p_bh_r, v_bh_r, Jw_bh_r, dJwdq_bh_r, Jv_bh_r, dJvdq_bh_r)
-        R_wh_l, w_hh_l, p_wh_l, v_wh_l, Jw_hh_l, dJwdq_hh_l, Jv_wh_l, dJvdq_wh_l = KIN.base2world(R_wb, w_bb, p_wb, v_bb, R_bh_l, w_bh_l, p_bh_l, v_bh_l, Jw_bh_l, dJwdq_bh_l, Jv_bh_l, dJvdq_bh_l)
+        # R_wr_r, w_rr_r, p_wr_r, v_wr_r, Jw_rr_r, dJwdq_rr_r, Jv_wr_r, dJvdq_wr_r = KIN.base2world(R_wb, w_bb, p_wb, v_bb, R_br_r, w_br_r, p_br_r, v_br_r, Jw_br_r, dJwdq_br_r, Jv_br_r, dJvdq_br_r)
+        # R_wr_l, w_rr_l, p_wr_l, v_wr_l, Jw_rr_l, dJwdq_rr_l, Jv_wr_l, dJvdq_wr_l = KIN.base2world(R_wb, w_bb, p_wb, v_bb, R_br_l, w_br_l, p_br_l, v_br_l, Jw_br_l, dJwdq_br_l, Jv_br_l, dJvdq_br_l)
+        # R_wh_r, w_hh_r, p_wh_r, v_wh_r, Jw_hh_r, dJwdq_hh_r, Jv_wh_r, dJvdq_wh_r = KIN.base2world(R_wb, w_bb, p_wb, v_bb, R_bh_r, w_bh_r, p_bh_r, v_bh_r, Jw_bh_r, dJwdq_bh_r, Jv_bh_r, dJvdq_bh_r)
+        # R_wh_l, w_hh_l, p_wh_l, v_wh_l, Jw_hh_l, dJwdq_hh_l, Jv_wh_l, dJvdq_wh_l = KIN.base2world(R_wb, w_bb, p_wb, v_bb, R_bh_l, w_bh_l, p_bh_l, v_bh_l, Jw_bh_l, dJwdq_bh_l, Jv_bh_l, dJvdq_bh_l)
 
-        R_wc, w_cc, p_wc, v_wc, Jw_cc, dJwdq_cc, Jv_wc, dJvdq_wc = KIN.base2world(R_wb, w_bb, p_wb, v_bb, R_bc, w_bc, p_bc, v_bc, Jw_bc, dJwdq_bc, Jv_bc, dJvdq_bc)
+        # R_wc, w_cc, p_wc, v_wc, Jw_cc, dJwdq_cc, Jv_wc, dJvdq_wc = KIN.base2world(R_wb, w_bb, p_wb, v_bb, R_bc, w_bc, p_bc, v_bc, Jw_bc, dJwdq_bc, Jv_bc, dJvdq_bc)
         
 
-        H, CG, AG, dAGdq, p_wg, v_wg, h = DYN.robot_ID(R_wb, p_wb, w_bb, v_bb,
-                                                       q_leg_r, q_leg_l, q_arm_r, q_arm_l, q_head,
-                                                       dq_leg_r, dq_leg_l, dq_arm_r, dq_arm_l, dq_head)
+        # H, CG, AG, dAGdq, p_wg, v_wg, h = DYN.robot_ID(R_wb, p_wb, w_bb, v_bb,
+        #                                                q_leg_r, q_leg_l, q_arm_r, q_arm_l, q_head,
+        #                                                dq_leg_r, dq_leg_l, dq_arm_r, dq_arm_l, dq_head)
         
-        # estimate angular momentum
-        self.robot.update_locomotion_reference()
-        if self.robot.locomotion_phase == STANCE_DOUBLE:
-            p_wcop = 0.5 * (p_wa_r + p_wa_l)
-        elif self.robot.locomotion_phase == STANCE_RIGHT:
-            p_wcop = np.array(p_wa_r)
-        elif self.robot.locomotion_phase == STANCE_LEFT:
-            p_wcop = np.array(p_wa_l)
+        # # estimate angular momentum
+        # self.robot.update_locomotion_reference()
+        # if self.robot.locomotion_phase == STANCE_DOUBLE:
+        #     p_wcop = 0.5 * (p_wa_r + p_wa_l)
+        # elif self.robot.locomotion_phase == STANCE_RIGHT:
+        #     p_wcop = np.array(p_wa_r)
+        # elif self.robot.locomotion_phase == STANCE_LEFT:
+        #     p_wcop = np.array(p_wa_l)
             
-        if self.robot.locomotion_phase in [STANCE_DOUBLE, STANCE_RIGHT, STANCE_LEFT]:
-            alp = 0.1
-            vec = p_wg - p_wcop + np.array([0., 0., +0.05])
-            k_wc_obs = h[0:3] + ROBOT_MASS * MF.hat(vec) @ v_wg
-            self.k_wc[0] = alp * (self.k_wc[0] - ROBOT_MASS * GRAVITY_ACCEL * vec[1] / self.simulation_frequency) + (1 - alp) * k_wc_obs[0]
-            self.k_wc[1] = alp * (self.k_wc[1] + ROBOT_MASS * GRAVITY_ACCEL * vec[0] / self.simulation_frequency) + (1 - alp) * k_wc_obs[1]
+        # if self.robot.locomotion_phase in [STANCE_DOUBLE, STANCE_RIGHT, STANCE_LEFT]:
+        #     alp = 0.1
+        #     vec = p_wg - p_wcop + np.array([0., 0., +0.05])
+        #     k_wc_obs = h[0:3] + ROBOT_MASS * MF.hat(vec) @ v_wg
+        #     self.k_wc[0] = alp * (self.k_wc[0] - ROBOT_MASS * GRAVITY_ACCEL * vec[1] / self.simulation_frequency) + (1 - alp) * k_wc_obs[0]
+        #     self.k_wc[1] = alp * (self.k_wc[1] + ROBOT_MASS * GRAVITY_ACCEL * vec[0] / self.simulation_frequency) + (1 - alp) * k_wc_obs[1]
         
-        # estimate foot contact
-        val = np.linalg.pinv(np.hstack((np.vstack((Jv_wa_r[:, 6:10].T, np.zeros((3, 4)).T)), np.vstack((np.zeros((3, 4)).T, Jv_wa_l[:, 6:10].T))))) @ (np.hstack((CG[6:10], CG[12:16])) - np.hstack((self.tau[0:4], self.tau[6:10])))
-        for idx in range(3):
-            self.foot_contact_force[0, idx] = MF.exp_filter(self.foot_contact_force[0, idx], val[idx],   0.1)
-            self.foot_contact_force[1, idx] = MF.exp_filter(self.foot_contact_force[1, idx], val[idx+3], 0.1)
-        # self.foot_contact_state[0] = 1 if self.foot_contact_force[0, 2] > 50 else 0
-        # self.foot_contact_state[1] = 1 if self.foot_contact_force[1, 2] > 50 else 0
-        for idx, LEG in enumerate([RIGHT, LEFT]):
-            valv = v_wa_r[2] if LEG == RIGHT else v_wa_l[2]
-            if self.foot_contact_force[idx, 2] > self.foot_contact_for_thres:
-                if self.robot.foot_phase[LEG] == FOOT_STANCE:
-                    if abs(valv) < self.foot_contact_vel_thres:
-                        self.foot_contact_state[idx] = 1
-                else:
-                    # if self.robot.des_v_wa[LEG][2] < -0.20 and valv > self.robot.des_v_wa[LEG][2] * 0.8:
-                    if valv > self.robot.des_v_wa[LEG][2] * 0.8:
-                        self.foot_contact_state[idx] = 1
-            else:
-                self.foot_contact_state[idx] = 0
+        # # estimate foot contact
+        # val = np.linalg.pinv(np.hstack((np.vstack((Jv_wa_r[:, 6:10].T, np.zeros((3, 4)).T)), np.vstack((np.zeros((3, 4)).T, Jv_wa_l[:, 6:10].T))))) @ (np.hstack((CG[6:10], CG[12:16])) - np.hstack((self.tau[0:4], self.tau[6:10])))
+        # for idx in range(3):
+        #     self.foot_contact_force[0, idx] = MF.exp_filter(self.foot_contact_force[0, idx], val[idx],   0.1)
+        #     self.foot_contact_force[1, idx] = MF.exp_filter(self.foot_contact_force[1, idx], val[idx+3], 0.1)
+        # # self.foot_contact_state[0] = 1 if self.foot_contact_force[0, 2] > 50 else 0
+        # # self.foot_contact_state[1] = 1 if self.foot_contact_force[1, 2] > 50 else 0
+        # for idx, LEG in enumerate([RIGHT, LEFT]):
+        #     valv = v_wa_r[2] if LEG == RIGHT else v_wa_l[2]
+        #     if self.foot_contact_force[idx, 2] > self.foot_contact_for_thres:
+        #         if self.robot.foot_phase[LEG] == FOOT_STANCE:
+        #             if abs(valv) < self.foot_contact_vel_thres:
+        #                 self.foot_contact_state[idx] = 1
+        #         else:
+        #             # if self.robot.des_v_wf[LEG][2] < -0.20 and valv > self.robot.des_v_wf[LEG][2] * 0.8:
+        #             if valv > self.robot.des_v_wf[LEG][2] * 0.8:
+        #                 self.foot_contact_state[idx] = 1
+        #     else:
+        #         self.foot_contact_state[idx] = 0
 
 
         # save data
         base_data = {}
-        base_data['base_position']        = p_wb
-        base_data['base_velocity']        = v_wb
+        base_data['base_position']        = self.p_wb
+        base_data['base_velocity']        = self.v_wb
         base_data['base_acceleration']    = a_wb
         base_data['base_rotation_matrix'] = R_wb
         base_data['base_heading']         = np.array([heading])
@@ -410,100 +424,100 @@ class GazeboSimulator:
         base_data['base_dJvdq']           = dJvdq_wb
         MM.BASE_STATE.set(base_data)
 
-        com_data = {}
-        com_data['com_position']         = p_wg
-        com_data['com_velocity']         = v_wg
-        com_data['linear_momentum']      = h[3:6]
-        com_data['angular_momentum']     = h[0:3]
-        com_data['angular_momentum_cop'] = self.k_wc
-        com_data['H_matrix']             = H
-        com_data['CG_vector']            = CG
-        com_data['AG_matrix']            = AG
-        com_data['dAGdq_vector']         = dAGdq
-        MM.COM_STATE.set(com_data)
+        # com_data = {}
+        # com_data['com_position']         = p_wg
+        # com_data['com_velocity']         = v_wg
+        # com_data['linear_momentum']      = h[3:6]
+        # com_data['angular_momentum']     = h[0:3]
+        # com_data['angular_momentum_cop'] = self.k_wc
+        # com_data['H_matrix']             = H
+        # com_data['CG_vector']            = CG
+        # com_data['AG_matrix']            = AG
+        # com_data['dAGdq_vector']         = dAGdq
+        # MM.COM_STATE.set(com_data)
 
-        right_foot_data = {}
-        right_foot_data['right_foot_rotation_matrix'] = R_wf_r
-        right_foot_data['right_foot_angular_rate']    = w_ff_r
-        right_foot_data['right_foot_Jw']              = Jw_ff_r
-        right_foot_data['right_foot_dJwdq']           = dJwdq_ff_r
-        right_foot_data['right_foot_position']        = p_wf_r
-        right_foot_data['right_foot_velocity']        = v_wf_r
-        right_foot_data['right_foot_Jv']              = Jv_wf_r
-        right_foot_data['right_foot_dJvdq']           = dJvdq_wf_r
-        right_foot_data['right_foot_contact_state']   = self.foot_contact_state[0]
-        right_foot_data['right_foot_contact_force']   = self.foot_contact_force[0, :]
-        MM.RIGHT_FOOT_STATE.set(right_foot_data)
+        # right_foot_data = {}
+        # right_foot_data['right_foot_rotation_matrix'] = R_wf_r
+        # right_foot_data['right_foot_angular_rate']    = w_ff_r
+        # right_foot_data['right_foot_Jw']              = Jw_ff_r
+        # right_foot_data['right_foot_dJwdq']           = dJwdq_ff_r
+        # right_foot_data['right_foot_position']        = p_wf_r
+        # right_foot_data['right_foot_velocity']        = v_wf_r
+        # right_foot_data['right_foot_Jv']              = Jv_wf_r
+        # right_foot_data['right_foot_dJvdq']           = dJvdq_wf_r
+        # right_foot_data['right_foot_contact_state']   = self.foot_contact_state[0]
+        # right_foot_data['right_foot_contact_force']   = self.foot_contact_force[0, :]
+        # MM.RIGHT_FOOT_STATE.set(right_foot_data)
 
-        left_foot_data = {}
-        left_foot_data['left_foot_rotation_matrix'] = R_wf_l
-        left_foot_data['left_foot_angular_rate']    = w_ff_l
-        left_foot_data['left_foot_Jw']              = Jw_ff_l
-        left_foot_data['left_foot_dJwdq']           = dJwdq_ff_l
-        left_foot_data['left_foot_position']        = p_wf_l
-        left_foot_data['left_foot_velocity']        = v_wf_l
-        left_foot_data['left_foot_Jv']              = Jv_wf_l
-        left_foot_data['left_foot_dJvdq']           = dJvdq_wf_l
-        left_foot_data['left_foot_contact_state']   = self.foot_contact_state[1]
-        left_foot_data['left_foot_contact_force']   = self.foot_contact_force[1, :]
-        MM.LEFT_FOOT_STATE.set(left_foot_data)
+        # left_foot_data = {}
+        # left_foot_data['left_foot_rotation_matrix'] = R_wf_l
+        # left_foot_data['left_foot_angular_rate']    = w_ff_l
+        # left_foot_data['left_foot_Jw']              = Jw_ff_l
+        # left_foot_data['left_foot_dJwdq']           = dJwdq_ff_l
+        # left_foot_data['left_foot_position']        = p_wf_l
+        # left_foot_data['left_foot_velocity']        = v_wf_l
+        # left_foot_data['left_foot_Jv']              = Jv_wf_l
+        # left_foot_data['left_foot_dJvdq']           = dJvdq_wf_l
+        # left_foot_data['left_foot_contact_state']   = self.foot_contact_state[1]
+        # left_foot_data['left_foot_contact_force']   = self.foot_contact_force[1, :]
+        # MM.LEFT_FOOT_STATE.set(left_foot_data)
 
-        right_ankle_data = {}
-        right_ankle_data['right_ankle_position'] = p_wa_r
-        right_ankle_data['right_ankle_velocity'] = v_wa_r
-        right_ankle_data['right_ankle_Jv']       = Jv_wa_r
-        right_ankle_data['right_ankle_dJvdq']    = dJvdq_wa_r
-        MM.RIGHT_ANKLE_STATE.set(right_ankle_data)
+        # right_ankle_data = {}
+        # right_ankle_data['right_ankle_position'] = p_wa_r
+        # right_ankle_data['right_ankle_velocity'] = v_wa_r
+        # right_ankle_data['right_ankle_Jv']       = Jv_wa_r
+        # right_ankle_data['right_ankle_dJvdq']    = dJvdq_wa_r
+        # MM.RIGHT_ANKLE_STATE.set(right_ankle_data)
 
-        left_ankle_data = {}
-        left_ankle_data['left_ankle_position'] = p_wa_l
-        left_ankle_data['left_ankle_velocity'] = v_wa_l
-        left_ankle_data['left_ankle_Jv']       = Jv_wa_l
-        left_ankle_data['left_ankle_dJvdq']    = dJvdq_wa_l
-        MM.LEFT_ANKLE_STATE.set(left_ankle_data)
+        # left_ankle_data = {}
+        # left_ankle_data['left_ankle_position'] = p_wa_l
+        # left_ankle_data['left_ankle_velocity'] = v_wa_l
+        # left_ankle_data['left_ankle_Jv']       = Jv_wa_l
+        # left_ankle_data['left_ankle_dJvdq']    = dJvdq_wa_l
+        # MM.LEFT_ANKLE_STATE.set(left_ankle_data)
 
-        right_hand_data = {}
-        right_hand_data['right_hand_rotation_matrix'] = R_wh_r
-        right_hand_data['right_hand_angular_rate']    = w_hh_r
-        right_hand_data['right_hand_Jw']              = Jw_hh_r
-        right_hand_data['right_hand_dJwdq']           = dJwdq_hh_r
-        right_hand_data['right_hand_position']        = p_wh_r
-        right_hand_data['right_hand_velocity']        = v_wh_r
-        right_hand_data['right_hand_Jv']              = Jv_wh_r
-        right_hand_data['right_hand_dJvdq']           = dJvdq_wh_r
-        MM.RIGHT_HAND_STATE.set(right_hand_data)
+        # right_hand_data = {}
+        # right_hand_data['right_hand_rotation_matrix'] = R_wh_r
+        # right_hand_data['right_hand_angular_rate']    = w_hh_r
+        # right_hand_data['right_hand_Jw']              = Jw_hh_r
+        # right_hand_data['right_hand_dJwdq']           = dJwdq_hh_r
+        # right_hand_data['right_hand_position']        = p_wh_r
+        # right_hand_data['right_hand_velocity']        = v_wh_r
+        # right_hand_data['right_hand_Jv']              = Jv_wh_r
+        # right_hand_data['right_hand_dJvdq']           = dJvdq_wh_r
+        # MM.RIGHT_HAND_STATE.set(right_hand_data)
 
-        left_hand_data = {}
-        left_hand_data['left_hand_rotation_matrix'] = R_wh_l
-        left_hand_data['left_hand_angular_rate']    = w_hh_l
-        left_hand_data['left_hand_Jw']              = Jw_hh_l
-        left_hand_data['left_hand_dJwdq']           = dJwdq_hh_l
-        left_hand_data['left_hand_position']        = p_wh_l
-        left_hand_data['left_hand_velocity']        = v_wh_l
-        left_hand_data['left_hand_Jv']              = Jv_wh_l
-        left_hand_data['left_hand_dJvdq']           = dJvdq_wh_l
-        MM.LEFT_HAND_STATE.set(left_hand_data)
+        # left_hand_data = {}
+        # left_hand_data['left_hand_rotation_matrix'] = R_wh_l
+        # left_hand_data['left_hand_angular_rate']    = w_hh_l
+        # left_hand_data['left_hand_Jw']              = Jw_hh_l
+        # left_hand_data['left_hand_dJwdq']           = dJwdq_hh_l
+        # left_hand_data['left_hand_position']        = p_wh_l
+        # left_hand_data['left_hand_velocity']        = v_wh_l
+        # left_hand_data['left_hand_Jv']              = Jv_wh_l
+        # left_hand_data['left_hand_dJvdq']           = dJvdq_wh_l
+        # MM.LEFT_HAND_STATE.set(left_hand_data)
 
-        right_wrist_data = {}
-        right_wrist_data['right_wrist_position'] = p_wr_r
-        right_wrist_data['right_wrist_velocity'] = v_wr_r
-        right_wrist_data['right_wrist_Jv']       = Jv_wr_r
-        right_wrist_data['right_wrist_dJvdq']    = dJvdq_wr_r
-        MM.RIGHT_WRIST_STATE.set(right_wrist_data)
+        # right_wrist_data = {}
+        # right_wrist_data['right_wrist_position'] = p_wr_r
+        # right_wrist_data['right_wrist_velocity'] = v_wr_r
+        # right_wrist_data['right_wrist_Jv']       = Jv_wr_r
+        # right_wrist_data['right_wrist_dJvdq']    = dJvdq_wr_r
+        # MM.RIGHT_WRIST_STATE.set(right_wrist_data)
 
-        left_wrist_data = {}
-        left_wrist_data['left_wrist_position'] = p_wr_l
-        left_wrist_data['left_wrist_velocity'] = v_wr_l
-        left_wrist_data['left_wrist_Jv']       = Jv_wr_l
-        left_wrist_data['left_wrist_dJvdq']    = dJvdq_wr_l
-        MM.LEFT_WRIST_STATE.set(left_wrist_data)
+        # left_wrist_data = {}
+        # left_wrist_data['left_wrist_position'] = p_wr_l
+        # left_wrist_data['left_wrist_velocity'] = v_wr_l
+        # left_wrist_data['left_wrist_Jv']       = Jv_wr_l
+        # left_wrist_data['left_wrist_dJvdq']    = dJvdq_wr_l
+        # MM.LEFT_WRIST_STATE.set(left_wrist_data)
 
-        head_camera_data = {}
-        head_camera_data['head_camera_rotation_matrix'] = R_wc
-        head_camera_data['head_camera_angular_rate']    = w_cc
-        head_camera_data['head_camera_position']        = p_wc
-        head_camera_data['head_camera_velocity']        = v_wc
-        MM.HEAD_CAMERA_STATE.set(head_camera_data)
+        # head_camera_data = {}
+        # head_camera_data['head_camera_rotation_matrix'] = R_wc
+        # head_camera_data['head_camera_angular_rate']    = w_cc
+        # head_camera_data['head_camera_position']        = p_wc
+        # head_camera_data['head_camera_velocity']        = v_wc
+        # MM.HEAD_CAMERA_STATE.set(head_camera_data)
 
 
 def main_loop():
@@ -512,6 +526,7 @@ def main_loop():
 
     loop_frequency = 500
     loop_duration  = 1. / loop_frequency
+    loop_duration2 = loop_duration * 1.5
 
     print("====== THEMIS Simulation Thread is running... ======")
 
@@ -530,7 +545,7 @@ def main_loop():
             if Themis.thread_issue():
                 Themis.stop_threading()
 
-        if not thread_check and loop_start_time - t0 > 1:
+        if not thread_check and loop_start_time - t0 > 1.:
             cprint("THREAD IS DOING GREAT!", 'green')
             MM.THREAD_STATE.set({'simulation': np.array([1])}, opt='update')  # thread is running
             thread_check = True
@@ -549,8 +564,8 @@ def main_loop():
         gs.simulator.step_simulation()
 
         loop_elapsed_time = time.perf_counter() - loop_start_time
-        if loop_elapsed_time > loop_duration * 1.5:
-            cprint("Delayed " + str(1e3 * (loop_elapsed_time - loop_duration))[0:5] + " ms", 'yellow')
+        if loop_elapsed_time > loop_duration2:
+            cprint("Delayed %.2f ms" % (1e3 * (loop_elapsed_time - loop_duration)), 'yellow')
         elif loop_elapsed_time < loop_duration:
             # while loop_elapsed_time < loop_duration:
             #     if loop_duration - loop_elapsed_time > 0.0001:

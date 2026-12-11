@@ -1,0 +1,448 @@
+# ================= 机器人相机命名（唯一需要切换的字段） =================
+# AGX 填 '/zed_multi/zed_head'；Orin 填 '/zed2i/zed2i'。
+# 头/身 RGB、深度、点云、CameraInfo 话题及 TF 坐标系由代码自动推导。
+camera_topic_prefix: '/zed2i/zed2i'
+
+# ================= C++ Tracker <-> THEMIS 拟合通信 =================
+# true：沿用 C++ 原始主轴/交互点；false：普通物体使用拟合主轴和中心/顶部点，
+# 箱体交互使用拟合箱体几何。抽屉、门、按钮等任务不进入该替换链路。
+fit_bridge:
+  use_original_pose: false
+  # 允许发送THEMIS拟合请求的类别；类别名必须与检测结果一致。
+  fit_categories: ['container', 'white box', 'box', 'cocacola-r', 'sprite-g']
+  # 普通抓取任务使用拟合主轴/交互点的类别；容器类仍由箱体任务单独处理。
+  object_fit_classes: ['cocacola-r', 'sprite-g']
+  request_topic: '/themis_perception_cpp_fit/pose_estimation/request'
+  result_topic: '/themis_perception_cpp_fit/pose_estimation/objects'
+  result_max_age_s: 5.00  # 机器人端拟合较慢；同一点击允许最多2秒的拟合结果延迟。
+  require_stable: true
+
+# ================= 检测配置（object_obb_detection0625.py） =================
+detection:
+  model_path: '/home/nvidia/THEMIS/THEMIS/ros2_detection/weights/iros.engine'
+  box_threshold: 0.7  # 检测置信度阈值，取值范围 0.0~1.0。
+  allowed_classes: []  # 允许输出的主体类别；空列表表示不限制类别。
+  # 检测节点加载模型后会自动把模型支持的主体类别写到此处。
+  allclasses: ['cocacola-r','container','sprite-g']
+  imgsz: [384, 640]  # YOLO 推理输入尺寸 [高度, 宽度]，单位为像素。
+
+# ================= 类别和抓取几何配置 =================
+classes:
+  container_classes: ['container']  # 判断目标是否位于容器内时使用的容器类别。
+  ignore_classes: ['b1', 'b2', 's1', 's2', 'c1', 'c2','p1','p2']  # 点击抓取时不能作为主体目标的子部件类别。
+  obj_subparts_map:  # 主体类别到两个方向子部件类别的映射；检测过滤和抓取方向计算共同使用。
+    'sprite-g': ['s1', 's2']  # 雪碧主体对应的两个方向子部件。
+    'cocacola-r': ['c1', 'c2']  # 可乐主体对应的两个方向子部件。
+    'container': ['b1', 'b2']  # 容器主体对应的两个内部区域。
+    'bottle': ['p1', 'p2']
+  irregular_obj_classes: ['parts-black', 'parts-green', 'parts-yellow']  # 直接使用 OBB 主轴和中心抓取的不规则类别。
+  irregular_obb_inset_ratio: 0.15  # 不规则物体主轴端点向 OBB 内缩的比例。
+
+# ================= 字符串任务/手别/手势协议 =================
+# grasp_gesture 使用 [任务]_[手别]_[手势]_[到达方式] 四段字符串。
+protocol:
+  gesture_p: 0  # 第三段：P 手势编码。
+  gesture_t: 1  # 第三段：T 手势编码。
+  reach_with_palm: 0  # 第四段：使用掌心到达。
+  reach_with_fingertip: 1  # 第四段：使用指尖到达。
+  reach_with_finger_pad: 2  # 第四段：使用指肚到达；当前代码暂时用它替代所有指尖到达分支。
+  uncover_gesture: 9  # 第三段：扒开瓶子手势号。
+  hand_codes:
+    left: -1  # 第二段：使用左手。
+    right: 1  # 第二段：使用右手。
+    both: 2  # 第二段：同时使用双手。
+  task_codes:
+    grasp: 0  # 第一段：抓取任务。
+    place: 1  # 第一段：放置任务。
+    box: 2  # 第一段：双手箱体搬运任务。
+    place_box: 3  # 第一段：双手放置箱子任务。
+    button: 4  # 第一段：按钮法向交互任务。
+    drawer_open: 5  # 第一段：开抽屉任务。
+    door_open: 6  # 第一段：开门任务。
+    pose_correction: 7  # 箱体扶正/位姿纠正任务。
+    grasp_and_place: 8  # 抓取并放置组合任务。
+    uncover: 9  # 第一个任务字段：扒开容器内横躺瓶子。
+    place_box_trajectory: 10  # 指定ZEDXM像素并生成双手放箱轨迹的任务。
+
+# ================= 坐标系 =================
+frames:
+  map_frame: "MAP"  # 视觉目标追踪使用的全局坐标系；其 +Z 同时定义真实重力上方向，仅旋转参与交互姿态计算。
+  base_frame: "BASE_LINK"  # 抓取/放置规划和最终控制输出坐标系。
+  hand_frame_l: "LOWERWRIST_L"  # 左手腕 TF 坐标系。
+  hand_frame_r: "LOWERWRIST_R"  # 右手腕 TF 坐标系。
+  target_frame: "BASE_LINK"  # 所有机械臂交互几何直接在 BASE_LINK 下计算，不经过 MAP。
+  publish_frame: "BASE_LINK"  # 多类型交互点和轨迹最终发布坐标系。
+  chest_camera_frame: "zedxm_left_camera_optical_frame"  # ZEDXM像素放箱使用的胸口相机光学坐标系；camera_topic_prefix会按平台覆盖。
+
+# ================= 输入/输出话题 =================
+topics:
+  subscribers:
+    click_coordinates: '/click_coordinates'  # 抓取任务二维点击坐标输入。
+    place_coordinates: '/place_coordinates'  # 放置任务二维点击坐标输入。
+    interaction_coordinates: '/interaction_coordinates'  # 箱体/按钮/抽屉/门任务二维点击坐标输入。
+    uncover_coordinates: '/uncover_coordinates'  # 扒开箱内横躺瓶子任务的二维点击坐标输入。
+    box_coordinates: '/box_coordinates'  # 固定放箱任务触发话题；消息坐标内容会被忽略，仅发布 place_box 任务码3，不生成轨迹。
+    chest_camera_info: '/zedxm/zedxm/rgb/color/rect/camera_info'  # ZEDXM放箱像素反投影使用的内参；camera_topic_prefix会按平台覆盖。
+    chest_point_cloud: '/zedxm/zedxm/point_cloud/cloud_registered'  # ZEDXM放箱像素反投影使用的点云；不订阅ZEDXM深度图。
+    box_coordinates_zedxm: '/box_coordinates_zedxm'  # 有轨迹放箱输入；Point.x/y为ZEDXM原图像素，转换到BASE_LINK后作为放箱短边中心。
+    box_coordinates_zedxm_auto: '/box_coordinates_zedxm_auto'  # 自主放箱输入；Point.x/y为自主导航投影出的XM像素，按导航点yaw摆正箱体。
+    current_nav_yaw: '/current_nav_yaw'  # 自主放箱使用的当前A/B导航目标yaw。
+    box_pose_correction: '/box_pose_correction'  # UI发布箱体点击像素；Tracker收到后重新分析四点并触发姿态纠正。
+    manipulation_holding_info: '/manipulation_holding_info'  # 双手状态“右手_左手”：1/7按空闲处理，3为持物，6为不可达，8为不可达复位。
+    autonomous_task_heartbeat: '/autonomous_task_heartbeat'  # auto_navigation6.py运行期间持续发布true；停止或超时后头部节点返回默认交互点追踪。
+    obb_objects: '/detected_obb_objects'  # OBB 检测结果输入。
+  publishers:
+    merged_point_cloud: '/point_cloud_byarm'  # 双摄障碍点云节点合并、裁剪和工作空间过滤后的点云输出。
+    tracker_to_planner_cmd: '/tracker_to_planner_cmd'  # Tracker 向 Planner 发送 GRASP/PLACE 几何数据的内部话题。
+    tracker_to_planner_ack: '/tracker_to_planner_ack'  # Planner 对单次命令的应用确认，不触发自动重发。
+    target_presence: '/target_presence'  # 锁定目标连续丢失超过target_presence_lost_timeout_s为1，重新检测到立即为0；不改变正式追踪丢失逻辑。
+    tracking_status: '/tracking_status'  # 抓取视觉追踪稳定状态：0.0=未稳定/丢失，1.0=稳定。
+    hand_stability_guard: '/hand_stability_guard'  # 当前锁定目标的手部保护状态位掩码：0=未触发，1=左手，2=右手，3=双手。
+    direction_points_2d: '/direction_points_2d'  # 抓取姿态实际使用的主方向 A/B 两点二维像素坐标。
+    box_long_edge_interaction_points: '/box_long_edge_interaction_points'  # Tracker计算的箱体两条长边中点交互候选，仅用于PoseArray调试显示，不参与当前抓箱执行。
+    interaction_point_2d_pixel: '/interaction_point_2d_pixel'  # 任务点反投影像素；PLACE 显示未抬高的原始表面点，z 使用 hand_codes 中的手别码。
+    grasp_gesture: '/grasp_gesture'  # String 类型的“任务_手别_手势_到达方式”编码。
+    interaction_points_left: '/interaction_points_left'  # 左手最终交互点，所有任务共用。
+    interaction_points_right: '/interaction_points_right'  # 右手最终交互点，所有任务共用。
+    interaction_points_offset_left: '/interaction_points_offset_left'  # 左手预交互点，所有任务共用。
+    interaction_points_offset_right: '/interaction_points_offset_right'  # 右手预交互点，所有任务共用。
+    left_hand_interaction_trajectory: '/left_hand_interaction_trajectory'  # 左手完整轨迹，所有任务共用。
+    right_hand_interaction_trajectory: '/right_hand_interaction_trajectory'  # 右手完整轨迹，所有任务共用。
+    sub_object_normals: '/sub_object_normals'  # 按钮任务计算出的子部件法向交互姿态。
+    normal_calculation_points: '/normal_calculation_points'  # 按钮法向量计算实际使用的四个三维采样点。
+    door_hinge_pose: '/door_hinge_pose'  # 开门圆弧实际使用的门铰链位置和参考姿态。
+    box_b2_highest_point: '/box_b2_highest_point'  # 抓箱高度计算实际选中的b2外扩区域稳健最高点，BASE_LINK下PointStamped。
+    box_place_interaction_points_debug: '/box_place_interaction_points_debug'  # 搬箱点击时预计算的摆正放箱左右交互点，BASE_LINK下PoseArray，顺序为左手/右手。
+    box_interaction_points_2d: '/box_interaction_points_2d'  # 箱体短边A/B和长边C/D四个交互点的相机像素PoseArray；顺序固定为短边A、短边B、长边C、长边D。
+    box_interaction_points_2d_zedxm: '/box_interaction_points_2d_zedxm'  # 放箱阶段专用的ZEDXM像素PoseArray；顺序与上面相同，显示在XM画面。
+    container_fit_shrunk_box_marker: '/container_fit_shrunk_box_marker'  # RViz显示拟合箱体内缩后的上/下表面线框，坐标系为BASE_LINK。
+    trajectory_ready_count: '/trajectory_ready_count'  # 新任务轨迹或结果就绪后的全局递增计数。
+    grasp_selection_context: '/grasp_selection_context'  # 抓取选手上下文JSON：包含GRASP click_id、hand和force_edge，供自动调度过滤旧选手消息。
+# ================= 算法参数 =================
+parameters:
+  # ================= 双摄障碍点云参数（realObstacle_Avoidancepoint0715.py） =================
+  obstacle_point_cloud:
+    use_head_camera: true  # 是否处理并合并头部相机点云。
+    use_chest_camera: true  # 是否处理并合并胸部相机点云；当前只使用ZED2i头部点云。
+    enable_arm_crop: false  # 手臂/手部点云裁剪总开关。
+    enable_head_arm_crop: true  # 总开关开启时，是否裁剪头部相机中的手臂/手部。
+    enable_chest_arm_crop: true  # 总开关开启时，是否裁剪胸部相机中的手臂/手部。
+    show_visualization: false  # 是否显示头部 RGB 手臂裁剪掩膜窗口。
+    head_crop_bottom_rows: 20  # 头部点云忽略的图像底部行数；0表示不裁底部。
+    chest_crop_bottom_rows: 10  # 胸部点云忽略的图像底部行数。
+    head_downsample_rate: 2 # 头部点云下采样步长；1表示不降采样，保留每个点。
+    chest_downsample_rate: 2  # 胸部点云下采样步长。
+    head_process_hz: 0.0  # 头部点云处理频率上限，0 表示不限频。
+    chest_process_hz: 10.0  # 胸部点云处理频率上限，单位 Hz。
+    workspace_radius: 1.5  # BASE_LINK 原点周围保留点云的球形半径，单位米；0 表示不限制。
+    robot_base_frame: 'BASE_LINK'  # 合并、过滤并发布点云使用的机器人基座坐标系。
+    left_arm_links:  # 左臂裁剪链：[TF 名称, 掩膜半径(m), 沿局部 Z 延伸(m)]。
+      - ['UPPERARM_L', 0.08, 0.0]
+      - ['ELBOW_L', 0.08, 0.0]
+      - ['FOREARM_L', 0.08, 0.1]
+      - ['UPPERWRIST_L', 0.10, 0.1]
+      - ['LOWERWRIST_L', 0.12, 0.25]
+    right_arm_links:  # 右臂裁剪链：[TF 名称, 掩膜半径(m), 沿局部 Z 延伸(m)]。
+      - ['UPPERARM_R', 0.08, 0.0]
+      - ['ELBOW_R', 0.08, 0.0]
+      - ['FOREARM_R', 0.08, 0.1]
+      - ['UPPERWRIST_R', 0.10, 0.12]
+      - ['LOWERWRIST_R', 0.12, 0.25]
+
+  # ================= 头部云台追踪参数（headmovetrack7.py） =================
+  head_track:
+    # --- 导航点距离门控与头部物理参数 ---
+    nav_target_z: -0.6  # 搜索阶段头部看向导航点时使用的 MAP Z 高度，单位米。
+    xy_distance_limit: 1.0  # 候选物体到当前导航点允许的最大 XY 距离，单位米。
+    max_candidate_distance_from_base_m: 1.5  # 候选瓶子/箱体距BASE_LINK原点的最大三维距离；超过后不参与抓取、放置或搬箱候选，设为0表示关闭。
+    dist_idle_threshold_m: 1.0  # 机器人进入导航点该距离内后，头部才开始搜索或追踪。
+    first_motor_offset: [-0.069374, 0.0, 0.25]  # 第一头部电机在 BASE_LINK 下的偏置 [x,y,z]，单位米。
+
+    # --- 抓取和放置视觉类别 ---
+    target_pick_classes: ['sprite-g', 'cocacola-r', 'bottle']  # A点允许抓取的主体类别。
+    target_place_classes: ['white box', 'box', 'container']  # B点允许作为放置容器的类别。
+    place_container_classes: ['container']  # 放置时先选择距离机器人最近的父容器。
+    place_subpart_class: 'b1'  # 优先在最近容器内部的 b1 区域生成放置点。
+    place_exclusion_class: 'b2'  # b2 为禁止选择放置点的子部件类别。
+    place_exclusion_expand_ratio: 0.10  # 每个 b2 以自身中心外扩10%后作为完整禁放区域。
+    place_object_exclusion_expand_ratio: 1.00  # 箱内已有物体OBB放大到2倍：每一侧至少留出半个原检测框宽/高的像素距离。
+    place_unreachable_step_ratio: 0.08  # 放置不可达后每次向对应手一侧移动的距离，占 b1 像素宽度的比例。
+    unload_place_aabb_expand_ratio: 0.20  # 清空箱子后先将箱体OBB转为像素AABB，再整体外扩20%；取外扩后对应短边中点供左右手放置。
+
+    # --- 候选点和搜索参数 ---
+    held_object_hand_exclusion_radius_m: 0.15  # 第二件搜索时，仅排除距当前持物手实时投影线段15cm内的检测；不缓存旧物体MAP位置。
+    held_object_hand_extension_m: 0.20  # 持物手从LOWERWRIST沿局部+Z延伸的实时投影长度，用于排除手中物体，单位米。
+
+    search_center_yaw: 0.0  # 中间搜索方向 yaw，单位弧度。
+    search_center_pitch: -0.9  # 中间搜索方向 pitch，单位弧度。
+    search_left_yaw: 0.6  # 左侧搜索方向 yaw，单位弧度。
+    search_right_yaw: -0.6  # 右侧搜索方向 yaw，单位弧度。
+
+    # --- 头部跟踪稳定条件 ---
+    grasp_settle_s: 1.0  # 目标锁定后等待头部稳定的时间，单位秒。
+    dynamic_place_projection_delay_s: 2.0  # 箱外放置投影并发布像素前的最短等待秒数；非负有限数，缺省或越界时使用2秒，修改后重启头部节点。
+    angle_threshold_deg: 2.0  # 认为头部已到位的角度误差阈值，单位度。
+    autonomous_heartbeat_timeout_s: 1.5  # 超过该时间未收到自主任务心跳时，退出自主状态机并恢复默认交互点追踪，单位秒。
+    default_dual_point_sync_tolerance_s: 0.2  # 左右最终交互点在该时间差内到达才按双手任务取中点；否则追踪最新单手点。
+    initial_head_target_type: 'STRAIGHT'  # 节点启动时默认头部目标类型。
+
+  task:
+    lateral_offset_m: 0.0  # 轨迹起点相对左右手腕的横向外偏距离，单位米。
+    pre_target_offset_m: 0.13  # 抓取/放置最终点沿局部 -Z 方向生成预交互点的距离，单位米。
+    place_elevation_m: 0.07  # 原始放置点击点沿 MAP 重力上方向抬升的距离，单位米；位置仍发布在 BASE_LINK。
+    place_collision_check_elevation_m: 0.07  # 判断放置水平通道是否碰撞时，原始放置点沿 MAP 重力上方向的独立抬升距离。
+    place_second_stage_points: 4  # 放置完成后，从实际交互点退回预交互点的二段轨迹采样点数（包含两个端点）。
+    vertical_table_pregrasp_elevation_m: 0.05  # 桌面竖直物体预抓取点额外抬升距离，单位米。
+    table_grasp_min_clearance_m: 0.07  # 竖直物体侧向抓取点距离桌面的最小安全高度；横躺物体不使用此抬升，单位米。
+    vertical_pose_snap_threshold_deg: 20.0  # 主轴偏离重力竖直不超过该角度时，抓取局部X轴强制锁定为严格竖直。
+    horizontal_pose_snap_threshold_deg: 20.0  # 主轴偏离重力水平面不超过该角度时，抓取局部X轴强制锁定为严格水平。
+
+    container_fit_edge_shrink_ratio: 0.50 # 有THEMIS拟合箱体时，长和宽各内缩的比例；0.30表示保留拟合上表面70%的长宽，单位比例。
+    container_grasp_edge_threshold_m: 0.1 # 无THEMIS拟合结果时的旧版贴边距离阈值；有拟合结果时不使用，单位米。
+    container_edge_axis_angle_threshold_deg: 30.0 # 物体水平X轴与AB/CD连线的最大允许夹角，单位度。
+    container_edge_use_position_offset: false # 箱内贴边处理开关：true=沿AB/CD平行方向偏移交互点；false=不偏移交互点，仅让预交互姿态沿箱外方向倾斜。
+    container_edge_side_grasp_enabled: false # 兼容旧配置；自动箱内贴边现在统一直接修正抓取点，不再发送扒开手势。
+    container_edge_tilt_angle_deg: 55.0 # 第二种箱内贴边方案的预交互姿态倾斜角，单位度。
+    container_edge_pregrasp_offset_m: 0.13 # AB/CD贴边抓取专用预抓取距离，沿预交互姿态局部-Z方向，单位米；普通抓取仍使用pre_target_offset_m。
+
+    hand_switch_margin_m: 0.02  # 另一只可用手至少近 2 cm 才动态切手；设为 0 表示严格选择最近手。
+    horizontal_table_sample_expand_px: 12.0  # 横躺物体桌面采样线向 OBB 外侧扩展的像素距离。
+    pre_interaction_offset_m: 0.20  # 预放置点距离，预交互距离：第一段沿把手局部 -Z；抽屉二段沿直线运动方向、门二段沿开门圆弧从终点回退，单位米。
+
+    box_x_offset_m: -0.0  # 仅双手搬箱短边交互点沿自身局部 X 轴修正；长边位姿纠正点不使用，单位米。
+    box_y_offset_m: 0.00  # 仅双手搬箱短边交互点沿自身局部 Y 轴修正；长边位姿纠正点不使用，单位米。
+    box_z_offset_m: -0.0  # 仅短边点在自动抬升半深度后沿局部 Z 微调；长边点不使用，单位米。
+    box_place_height_offset_m: 0.01 # 放箱时在已估计箱子高度基础上额外沿重力向上抬升的距离，单位米。
+    unload_place_lateral_offset_m: 0.2  # 清箱后瓶子放置点沿箱体左右方向相对放箱终点的外移距离，单位米。
+    unload_place_body_offset_m: 0.06  # 清箱后瓶子放置点额外沿BASE_LINK -X（身体侧）偏移距离，单位米。
+    box_place_force_base_y_zero: true  # true：放箱中心在BASE_LINK下横向对齐机器人中线(Y=0)；false：保留像素点转换得到的Y。
+
+    box_pose_correction_lift_m: 0.02  # 位姿纠正第二段水平拖行前沿BASE_LINK +Z抬升的距离，单位米；设为0关闭抬升，拖行后回落到目标高度。
+    box_pose_correction_target_near_long_edge_x_base_m: 0.25  # 位姿纠正后靠身体长边原始交互点的基准绝对X坐标；实际纠正点还会沿长边朝所选手偏移长边的1/4，正值为身体前方，单位米。
+
+    drawer_x_offset_m: 0.00  # 抽屉把手交互点沿自身局部 X 轴的修正量，单位米。
+    drawer_y_offset_m: 0.00  # 抽屉把手交互点沿自身局部 Y 轴的修正量，单位米。
+    drawer_z_offset_m: -0.05  # 抽屉把手交互点沿自身局部 Z 轴的修正量，单位米。
+    door_x_offset_m: 0.00  # 门把手交互点沿自身局部 X 轴的修正量，单位米。
+    door_y_offset_m: 0.00  # 门把手交互点沿自身局部 Y 轴的修正量，单位米。
+    door_z_offset_m: -0.05  # 门把手交互点沿自身局部 Z 轴的修正量，单位米。
+    box_move_target_x_base_m: 0.24 # 箱体二段终点双手中点在 BASE_LINK 下的 X 坐标，单位米。
+    box_move_target_y_base_m: 0.00  # 箱体二段终点双手中点的 Y 坐标；0 表示位于 BASE_LINK 正前方。
+    box_move_target_z_base_m: 0.18  # 箱体二段终点双手中点在 BASE_LINK 下的 Z 坐标，单位米。
+    box_move_second_stage_points: 4  # 双手刚性平移二段轨迹采样点数；首点不重复夹箱交互点。
+    box_place_midpoint_body_tilt_deg: 0.0  # 放箱轨迹所有点局部Z轴朝BASE_LINK -X（身体侧）倾斜角度。
+    box_place_endpoint_body_tilt_deg: 0.0  # 放箱预交互点和最终放置点局部Z轴朝身体侧倾斜角度。
+    box_place_pre_body_offset_m: 0.0  # 放箱预交互点沿BASE_LINK -X（身体侧）回退距离，单位米。
+
+    uncover_center_offset_m: 0.03  # 箱内贴边时抓取交互点沿物体主轴法向朝箱体中心移动的固定距离，单位米。
+    uncover_z_offset_m: 0.00  # 扒瓶交互点及预交互点沿 BASE_LINK Z 轴整体上下偏移，正值上移、负值下移，单位米。
+
+  v2_environment_collision:
+    container_line_collision_radius_m: 0.0  # 水平检测线附近判为碰撞的点云半径，单位米。
+    container_line_sample_step_m: 0.01  # 水平检测线的采样间隔，单位米。
+    container_line_start_margin_m: 0.01  # 忽略靠近手部起点的线段长度，单位米。
+    container_line_target_margin_m: 0.04  # 忽略靠近目标点的线段长度，避免把目标本身判为障碍，单位米。
+    container_line_min_collision_samples: 2  # 至少多少个采样点碰撞才判定水平通道受阻。
+    grasp_collision_check_elevation_m: 0.02  # 抓取碰撞检查时，手投影到目标高度后沿重力方向额外抬升的距离，单位米。
+    container_cloud_max_age_s: 1.0  # 环境点云允许的最大缓存时间，单位秒；0 表示不限制。
+    grasp_side_clear_confirm_frames: 3  # 已选择顶部后，侧向通道需连续畅通多少帧才切回侧向，避免阈值附近抖动。
+    grasp_diagnostic_log_interval_s: 3.0  # 抓取状态不变化时诊断日志周期；状态变化仍立即输出。
+  tracking:
+    confirm_time_s: 0.0  # 同一目标需连续命中多长时间后确认追踪；0表示点击同步帧立即确认。
+    active_time_thresh: 0.3  # 兼容诊断参数；当前ID是否活跃按上一同步帧是否匹配判定，不参与2秒目标丢失/重识别。
+    memory_timeout: 8.0  # 丢失轨迹在内存中的最长保留时间，单位秒。
+    dist_thresh_active: 0.4  # 活跃轨迹和新检测的最大匹配距离，单位米。
+    dist_thresh_lost: 1.5  # 非目标暂失ID匹配剩余检测的最大距离；目标ID在2秒缓冲内按“活跃ID均未匹配的新同类检测”接回。
+    motion_dist_thresh: 0.15  # 仅更新Track内部移动标志的距离阈值；当前不参与ID关联、稳定或正式丢失判定。
+    raw_det_dist_filter: 0.04  # 同帧原始检测三维去重距离，单位米。
+    grasp_success_base_x_threshold_m: 0.05  # 锁定目标中心在BASE_LINK下的x小于等于该值时，视为已经抓到，发布target_presence=1并结束追踪；设为负数可关闭。
+    diagnostic_log_interval_s: 1.0  # 连续相同追踪丢失原因的详细诊断日志间隔；原因变化立即打印。
+  anti_shake:
+    max_pos_deviation_m: 0.05  # 稳定窗口内允许的最大位置偏差，单位米。
+    max_angle_swing_deg: 40.0  # 稳定窗口内允许的最大角度摆动，单位度。
+    max_drift_pos_m: 0.08  # 已锁定稳定状态后允许的最大位置漂移，单位米。
+    max_drift_angle_deg: 40.0  # 已锁定稳定状态后允许的最大角度漂移，单位度。
+    lost_timeout_s: 2.0  # 从第一帧实际未匹配开始计时；达到该时间后正式判丢，并结束本次抓取追踪。
+    target_presence_lost_timeout_s: 1.0  # 仅target_presence话题的独立丢失门限；不改变上面的正式追踪丢失时间。
+    stable_window_s: 0.5  # 位置和姿态稳定统计使用的时间窗口，单位秒。
+    stable_min_samples: 2  # 时间窗口内至少需要多少个有效命中样本。
+    confirm_quiet_time_s: 0.3  # 时间窗口持续满足稳定条件多久后确认稳定。
+    confirm_jump_time_s: 0.5  # 已稳定后持续跳变多久才判定稳定被打破。
+    hand_projection_force_stable: true  # 左右手末端投影接近锁定目标OBB时，强制稳定话题保持为1并把短时漏检按手部遮挡处理。
+    hand_projection_near_margin_px: 30.0  # 在按手部实体半径投影出的范围外，再增加的目标接近余量，单位像素。
+    hand_projection_radius_m: 0.15  # 稳定性保护使用的末端手部实体投影半径，单位米（15cm）。
+    hand_projection_extension_m: 0.20  # 从LOWERWRIST沿其局部+Z投影出的手部末端长度，单位米（20cm）。
+    hand_projection_samples: 12  # LOWERWRIST到手部末端投影线段的采样数，用于判断是否接近目标OBB。
+  trajectory:
+    hand_start_forward_offset_m: 0.13  # 多类型任务轨迹起点沿手腕局部前向偏移距离，单位米。
+    trajectory_start_backward_offset_base_m: 0.0  # 轨迹起点沿BASE_LINK -X（身体后方）后移距离，单位米，可调，0表示关闭。
+    near_body_target_y_min_m: -0.2  # 抓取/放置最终目标在 BASE_LINK 下的 Y 下限；进入中央区域时启用外侧轨迹起点，单位米。
+    near_body_target_y_max_m: 0.2  # 抓取/放置最终目标在 BASE_LINK 下的 Y 上限；边界值也计入中央区域，单位米。
+    near_body_disable_hand_x_threshold_m: 0.15  # 操作手在BASE_LINK下x大于该值时禁用近身模式，恢复普通起点偏移；hand_start_forward_offset_m的前移量仍保留。
+    near_body_lateral_offset_m: 0.20  # 近身模式轨迹起点沿左右手腕各自外侧的偏移距离；代码保证不小于普通 lateral_offset_m，单位米。
+    near_body_hand_start_forward_offset_m: 0.13 # 近身模式手腕局部前向偏移；代码保证不大于普通 hand_start_forward_offset_m，单位米。
+    pcl_stride: 4  # 点云按每隔多少个点下采样一次。
+    check_interval_s: 0.1  # 两次轨迹重算之间的最短时间，单位秒。
+    trajectory_point_interval: 0.05  # 输出轨迹点之间的目标空间间距，单位米。
+    slice_thickness: 0.05  # 点云切片通道的平面厚度，单位米。
+    safety_offset: 0.15  # 贝塞尔控制点远离障碍物的安全偏移，单位米。
+    point_push_distance: 0.15  # 碰撞点沿避障方向推开的距离，单位米。
+    straight_line_safety_dist: 0.13  # 直线段与障碍物之间要求的最小距离，单位米。
+    straighten_start_ratio: 0.30  # 直线化起始比例；前20%的原始曲线保留不直线化，范围0~1。
+    trajectory_preserve_bezier_path: true  # 有Bezier候选时保留原始曲线采样点，避免视野外段被直线化。
+    margin_percent: 0.10  # 轨迹切片范围相对起终点包围范围的扩展比例。
+    traj_confirm_frames: 2  # 首次发布或替换当前轨迹前，候选轨迹需连续稳定的帧数。
+    traj_jitter_threshold: 0.05  # 两条轨迹最大偏差低于此值时视为同一稳定轨迹，单位米。
+    pixel_strip_width: 15  # 像素带避障通道相对投影连线的半宽，单位像素。
+    trajectory_debug_logging: false  # 开启轨迹逐点诊断日志，用于分析避障拐弯原因。
+    trajectory_debug_max_points: 100  # 每个轨迹处理阶段最多打印的点数，避免日志无限增长。
+    trajectory_prefer_vertical_lift: true  # 碰撞点优先沿竖直/重力上方向抬高，减少左右摆动。
+    trajectory_vertical_lift_max_m: 0.18  # 竖直抬升配置上限，实际还受2倍point_push_distance限制，单位米。
+    trajectory_vertical_lift_step_m: 0.02  # 竖直抬升搜索步长，单位米。
+    bezier_vertex_max_deviation_m: 0.05  # Bezier顶点到起终点连线的最大垂距，默认0.3m，单位米。
+    bezier_curve_collision_threshold_m: 0.02  # 原始Bezier曲线穿云判定阈值，低于此距离触发顶点压低重试，单位米。
+    bezier_vertex_lower_ratio: 0.50  # 穿云后将顶点偏移向起终点连线压低的比例。
+    bezier_vertex_lower_attempts: 1  # 穿云后压低顶点的重试次数。
+
+# ================= OBB 多类型任务映射 =================
+box_type_tasks:
+  "white box": ["w1"]  # 白箱使用 w1 子部件辅助双手交互点计算。
+  "container": ["b2"]  # 容器使用 b2 子部件辅助双手交互点计算。
+button_type_tasks:
+  "button": ["a1"]  # 按钮父类使用 a1 子部件计算表面法向。
+drawer_type_tasks:
+  "drawer": ["d1"]  # 抽屉父类使用 d1 子部件计算把手姿态。
+door_type_tasks:
+  "door": ["m1"]  # 门父类使用 m1 子部件计算把手姿态。
+
+# ================= 深度搜索参数 =================
+depth_search:
+  min_depth: 0.1  # 允许参与交互点计算的最小深度，单位米。
+  max_depth: 10.0  # 允许参与交互点计算的最大深度，单位米。
+  shrink_ratio: 0.4  # 法向采样点从 OBB 边缘向中心内缩的比例。
+
+# ================= 开门参数（关闭逻辑暂未实现） =================
+door_open:
+  width_m: 0.35  # 无可靠门边界时使用的默认门把手到铰链距离，单位米。
+  open_angle_deg: 70.0  # 开门圆弧角度，单位度。
+  trajectory_points: 12  # 从把手到二段预交互点的开门圆弧轨迹采样点数量。
+
+# ================= 开抽屉参数（关闭逻辑暂未实现） =================
+drawer_open:
+  distance_m: 0.20  # 抽屉沿把手局部法向拉出的距离，单位米。
+  trajectory_points: 10  # 从把手到二段预交互点的开抽屉直线轨迹采样点数量。
+
+# ================= THEMIS_3D_fit_V1 本地配置 =================
+# perception_node_V1.py 从本文件读取该段配置；这样新包不再读取另一个
+# THEMIS_3D_fit_V1 目录下的 config.yaml。C++ Tracker 使用上面的顶层配置。
+perception:
+  version: 1
+  # ROS_DOMAIN_ID、ROS_LOCALHOST_ONLY 不在配置中定义，直接继承启动环境。
+  topics:
+    input:
+      image: /zed2i/zed2i/rgb/color/rect/image
+      request: /themis_perception_cpp_fit/pose_estimation/request
+      pointcloud: /zed2i/zed2i/point_cloud/cloud_registered
+      camera_info: /zed2i/zed2i/rgb/color/rect/image/camera_info
+    output:
+      pose_estimation_result: /themis_perception_cpp_fit/pose_estimation/result
+      grasp_pose_array: /themis_perception_cpp_fit/grasp_poses
+      interaction_points_left: /themis_perception_cpp_fit/interaction_points_left
+      interaction_points_right: /themis_perception_cpp_fit/interaction_points_right
+      grasp_pose_metadata: /themis_perception_cpp_fit/grasp_pose_metadata
+      grasp_valid: /themis_perception_cpp_fit/grasp_valid
+      interaction_point: /themis_perception_cpp_fit/interaction_point
+      objects: /themis_perception_cpp_fit/pose_estimation/objects
+      valid: /themis_perception_cpp_fit/interaction_valid
+      fused_cloud: /themis_perception_cpp_fit/fused_roi/points
+      fit_cloud: /themis_perception_cpp_fit/fit_cloud/points
+      geometry_markers: /themis_perception_cpp_fit/geometry_markers
+      keypoint_markers: /themis_perception_cpp_fit/keypoint_markers
+  frames:
+    canonical: MAP
+    output: BASE_LINK
+    tf_timeout_sec: 0.0
+    allow_latest_tf_fallback: true
+  input:
+    sync_tolerance_sec: 0.20
+    frame_timeout_sec: 0.20
+    startup_timeout_sec: 45.0
+    stale_timeout_sec: 5.0
+    reset_temporal_after_sec: 1.0
+    # true：使用 /point_cloud_byarm 作为主点云；false：完全停用该无组织点云，
+    # 只使用 camera_topic_prefix 派生的相机点云。
+    use_pointcloud_byarm: false
+  runtime:
+    python_executable: python3
+    script: python/perception_node_V1.py
+    output_directory: /tmp/THEMIS_3D_fit_stabel/outputs/3D_fit
+    restart_on_exit: false
+    restart_max_attempts: 3
+    restart_backoff_sec: 5.0
+  detector:
+    basket_classes: [container, "white box", box]
+    cylinder_classes: [cocacola-r, sprite-g,bottle]
+    confidence: 0.5
+    image_size: 640
+    device: "0"
+    request_timeout_sec: 5.0
+  preprocessing:
+    min_range_m: 0.05
+    max_range_m: 10.0
+    min_points: 40
+    max_points: 4000
+    cluster_max_points: 6500
+    point_stride: 2
+    erosion_pixels: 0
+    plane_threshold_mm: 15.0
+    mirror_support_completion: false
+  physical_constraints:
+    enabled: true
+    max_support_plane_tilt_deg: 25.0
+    max_axis_correction_deg: 30.0
+    max_contact_error_mm: 25.0
+    max_residual_increase_mm: 4.0
+    max_objective_ratio: 1.25
+  geometry_priors:
+    cylinder_radius_min_mm: 10.0
+    cylinder_radius_max_mm: 40.0
+    cylinder_height_min_mm: 60.0
+    cylinder_height_max_mm: 200.0
+    cuboid_length_min_mm: 100.0
+    cuboid_length_max_mm: 600.0
+    cuboid_width_min_mm: 50.0
+    cuboid_width_max_mm: 500.0
+    cuboid_height_min_mm: 20.0
+    cuboid_height_max_mm: 800.0
+  temporal:
+    enabled: true
+    history_size: 3
+    candidate_size: 3
+    relocation_size: 2
+    enter_count: 2
+    relocation_count: 2
+    hold_frames: 2
+    obb_motion_limit_mm: 15.0
+  fitting:
+    backend: process-shm
+    latest_frame_async: true
+    cuboid_workers: 2
+    cylinder_workers: 1
+    cuboid_obb_length_overrun_tolerance_mm: 20.0  # OBB两条短边中点计算的箱体长，与拟合长边比较时允许的最大超出量；超过后只重新拟合一次，单位毫米。
+  grasp:
+    publish_only_stable: true
+    publish_rate_hz: 10.0
+    publish_empty_when_invalid: true
+    stale_timeout_sec: 3.0
+    world_frame: MAP
+    cylinder_lying_min_axis_angle_from_vertical_deg: 60.0
+    base_origin_m: [0.0, 0.0, 0.0]
+    base_left_to_right_axis: [0.0, -1.0, 0.0]
+    cylinder_order: [top, side]
+    cuboid_order: [left, right]
+  output:
+    pointcloud_enabled: true
+    pointcloud_stride: 1
+    pointcloud_rate_hz: 10.0
+    marker_line_width_m: 0.006
+    marker_hold_sec: 0.6

@@ -1,0 +1,427 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--This does not replace URDF, and is not an extension of URDF.
+    This is a format for representing semantic information about the robot structure.
+    A URDF file must exist for this robot as well, where the joints and the links that are referenced are defined
+-->
+<robot name="themis">
+    <!--GROUPS: Representation of a set of joints and links. This can be useful for specifying DOF to plan for, defining arms, end effectors, etc-->
+    <!--LINKS: When a link is specified, the parent joint of that link (if it exists) is automatically included-->
+    <!--JOINTS: When a joint is specified, the child link of that joint (which will always exist) is automatically included-->
+    <!--CHAINS: When a chain is specified, all the links along the chain (including endpoints) are included in the group. Additionally, all the joints that are parents to included links are also included. This means that joints along the chain and the parent joint of the base link are included in the group-->
+    <!--SUBGROUPS: Groups can also be formed by referencing to already defined group names-->
+    <group name="right_arm">
+        <joint name="SHOULDER_PITCH_R"/>
+        <joint name="SHOULDER_ROLL_R"/>
+        <joint name="SHOULDER_YAW_R"/>
+        <joint name="ELBOW_PITCH_R"/>
+        <joint name="ELBOW_YAW_R"/>
+        <joint name="WRIST_PITCH_R"/>
+        <joint name="WRIST_YAW_R"/>
+        <chain base_link="BASE_LINK" tip_link="LOWERWRIST_R"/>
+    </group>
+    <group name="left_arm">
+        <joint name="SHOULDER_PITCH_L"/>
+        <joint name="SHOULDER_ROLL_L"/>
+        <joint name="SHOULDER_YAW_L"/>
+        <joint name="ELBOW_PITCH_L"/>
+        <joint name="ELBOW_YAW_L"/>
+        <joint name="WRIST_PITCH_L"/>
+        <joint name="WRIST_YAW_L"/>
+        <chain base_link="BASE_LINK" tip_link="LOWERWRIST_L"/>
+    </group>
+    <!--GROUP STATES: Purpose: Define a named state for a particular group, in terms of joint values. This is useful to define states like 'folded arms'-->
+    <group_state name="right_zero" group="right_arm">
+        <joint name="ELBOW_PITCH_R" value="0"/>
+        <joint name="ELBOW_YAW_R" value="0"/>
+        <joint name="SHOULDER_PITCH_R" value="0"/>
+        <joint name="SHOULDER_ROLL_R" value="1.2"/>
+        <joint name="SHOULDER_YAW_R" value="0"/>
+        <joint name="WRIST_PITCH_R" value="0"/>
+        <joint name="WRIST_YAW_R" value="0"/>
+    </group_state>
+    <group_state name="left_zero" group="left_arm">
+        <joint name="ELBOW_PITCH_L" value="0"/>
+        <joint name="ELBOW_YAW_L" value="0"/>
+        <joint name="SHOULDER_PITCH_L" value="0"/>
+        <joint name="SHOULDER_ROLL_L" value="-1.2"/>
+        <joint name="SHOULDER_YAW_L" value="0"/>
+        <joint name="WRIST_PITCH_L" value="0"/>
+        <joint name="WRIST_YAW_L" value="0"/>
+    </group_state>
+    <!--DISABLE COLLISIONS: By default it is assumed that any link of the robot could potentially come into collision with any other link in the robot. This tag disables collision checking between a specified pair of links. -->
+    <disable_collisions link1="ANKLE_L" link2="ANKLE_R" reason="Never"/>
+    <disable_collisions link1="ANKLE_L" link2="BASE_LINK" reason="Never"/>
+    <disable_collisions link1="ANKLE_L" link2="ELBOW_L" reason="Never"/>
+    <disable_collisions link1="ANKLE_L" link2="ELBOW_R" reason="Never"/>
+    <disable_collisions link1="ANKLE_L" link2="FEMUR_L" reason="Never"/>
+    <disable_collisions link1="ANKLE_L" link2="FEMUR_R" reason="Never"/>
+    <disable_collisions link1="ANKLE_L" link2="FOOT_L" reason="Adjacent"/>
+    <disable_collisions link1="ANKLE_L" link2="FOOT_R" reason="Never"/>
+    <disable_collisions link1="ANKLE_L" link2="FOREARM_L" reason="Never"/>
+    <disable_collisions link1="ANKLE_L" link2="FOREARM_R" reason="Never"/>
+    <disable_collisions link1="ANKLE_L" link2="HEAD" reason="Never"/>
+    <disable_collisions link1="ANKLE_L" link2="HIP_ABAD_L" reason="Never"/>
+    <disable_collisions link1="ANKLE_L" link2="HIP_ABAD_R" reason="Never"/>
+    <disable_collisions link1="ANKLE_L" link2="HIP_L" reason="Never"/>
+    <disable_collisions link1="ANKLE_L" link2="HIP_R" reason="Never"/>
+    <disable_collisions link1="ANKLE_L" link2="LOWERSHOULDER_L" reason="Never"/>
+    <disable_collisions link1="ANKLE_L" link2="LOWERSHOULDER_R" reason="Never"/>
+    <disable_collisions link1="ANKLE_L" link2="LOWERWRIST_L" reason="Never"/>
+    <disable_collisions link1="ANKLE_L" link2="LOWERWRIST_R" reason="Never"/>
+    <disable_collisions link1="ANKLE_L" link2="NECK" reason="Never"/>
+    <disable_collisions link1="ANKLE_L" link2="TIBIA_L" reason="Adjacent"/>
+    <disable_collisions link1="ANKLE_L" link2="TIBIA_R" reason="Never"/>
+    <disable_collisions link1="ANKLE_L" link2="UPPERARM_L" reason="Never"/>
+    <disable_collisions link1="ANKLE_L" link2="UPPERARM_R" reason="Never"/>
+    <disable_collisions link1="ANKLE_L" link2="UPPERSHOULDER_L" reason="Never"/>
+    <disable_collisions link1="ANKLE_L" link2="UPPERSHOULDER_R" reason="Never"/>
+    <disable_collisions link1="ANKLE_L" link2="UPPERWRIST_L" reason="Never"/>
+    <disable_collisions link1="ANKLE_L" link2="UPPERWRIST_R" reason="Never"/>
+    <!-- ####################################################################3 -->
+    <disable_collisions link1="ANKLE_L" link2="left_tcp" reason="Never"/>
+    <disable_collisions link1="ANKLE_L" link2="right_tcp" reason="Never"/>
+    <disable_collisions link1="ANKLE_R" link2="left_tcp" reason="Never"/>
+    <disable_collisions link1="ANKLE_R" link2="right_tcp" reason="Never"/>
+    <!-- ####################################################################3 -->
+    <disable_collisions link1="ANKLE_R" link2="BASE_LINK" reason="Never"/>
+    <disable_collisions link1="ANKLE_R" link2="ELBOW_L" reason="Never"/>
+    <disable_collisions link1="ANKLE_R" link2="ELBOW_R" reason="Never"/>
+    <disable_collisions link1="ANKLE_R" link2="FEMUR_L" reason="Never"/>
+    <disable_collisions link1="ANKLE_R" link2="FEMUR_R" reason="Never"/>
+    <disable_collisions link1="ANKLE_R" link2="FOOT_L" reason="Never"/>
+    <disable_collisions link1="ANKLE_R" link2="FOOT_R" reason="Adjacent"/>
+    <disable_collisions link1="ANKLE_R" link2="FOREARM_L" reason="Never"/>
+    <disable_collisions link1="ANKLE_R" link2="FOREARM_R" reason="Never"/>
+    <disable_collisions link1="ANKLE_R" link2="HEAD" reason="Never"/>
+    <disable_collisions link1="ANKLE_R" link2="HIP_ABAD_L" reason="Never"/>
+    <disable_collisions link1="ANKLE_R" link2="HIP_ABAD_R" reason="Never"/>
+    <disable_collisions link1="ANKLE_R" link2="HIP_L" reason="Never"/>
+    <disable_collisions link1="ANKLE_R" link2="HIP_R" reason="Never"/>
+    <disable_collisions link1="ANKLE_R" link2="LOWERSHOULDER_L" reason="Never"/>
+    <disable_collisions link1="ANKLE_R" link2="LOWERSHOULDER_R" reason="Never"/>
+    <disable_collisions link1="ANKLE_R" link2="LOWERWRIST_L" reason="Never"/>
+    <disable_collisions link1="ANKLE_R" link2="LOWERWRIST_R" reason="Never"/>
+    <disable_collisions link1="ANKLE_R" link2="NECK" reason="Never"/>
+    <disable_collisions link1="ANKLE_R" link2="TIBIA_L" reason="Never"/>
+    <disable_collisions link1="ANKLE_R" link2="TIBIA_R" reason="Adjacent"/>
+    <disable_collisions link1="ANKLE_R" link2="UPPERARM_L" reason="Never"/>
+    <disable_collisions link1="ANKLE_R" link2="UPPERARM_R" reason="Never"/>
+    <disable_collisions link1="ANKLE_R" link2="UPPERSHOULDER_L" reason="Never"/>
+    <disable_collisions link1="ANKLE_R" link2="UPPERSHOULDER_R" reason="Never"/>
+    <disable_collisions link1="ANKLE_R" link2="UPPERWRIST_L" reason="Never"/>
+    <disable_collisions link1="ANKLE_R" link2="UPPERWRIST_R" reason="Never"/>
+    <disable_collisions link1="BASE_LINK" link2="FEMUR_L" reason="Never"/>
+    <disable_collisions link1="BASE_LINK" link2="FEMUR_R" reason="Never"/>
+    <disable_collisions link1="BASE_LINK" link2="FOOT_L" reason="Never"/>
+    <disable_collisions link1="BASE_LINK" link2="FOOT_R" reason="Never"/>
+    <disable_collisions link1="BASE_LINK" link2="HEAD" reason="Never"/>
+    <disable_collisions link1="BASE_LINK" link2="HIP_ABAD_L" reason="Never"/>
+    <disable_collisions link1="BASE_LINK" link2="HIP_ABAD_R" reason="Never"/>
+    <disable_collisions link1="BASE_LINK" link2="HIP_L" reason="Adjacent"/>
+    <disable_collisions link1="BASE_LINK" link2="HIP_R" reason="Adjacent"/>
+    <disable_collisions link1="BASE_LINK" link2="NECK" reason="Adjacent"/>
+    <disable_collisions link1="BASE_LINK" link2="TIBIA_L" reason="Never"/>
+    <disable_collisions link1="BASE_LINK" link2="TIBIA_R" reason="Never"/>
+    <disable_collisions link1="BASE_LINK" link2="UPPERSHOULDER_L" reason="Adjacent"/>
+    <disable_collisions link1="BASE_LINK" link2="UPPERSHOULDER_R" reason="Adjacent"/>
+    <disable_collisions link1="ELBOW_L" link2="FEMUR_L" reason="Never"/>
+    <disable_collisions link1="ELBOW_L" link2="FEMUR_R" reason="Never"/>
+    <disable_collisions link1="ELBOW_L" link2="FOOT_L" reason="Never"/>
+    <disable_collisions link1="ELBOW_L" link2="FOOT_R" reason="Never"/>
+    <disable_collisions link1="ELBOW_L" link2="FOREARM_L" reason="Adjacent"/>
+    <disable_collisions link1="ELBOW_L" link2="HIP_ABAD_L" reason="Never"/>
+    <disable_collisions link1="ELBOW_L" link2="HIP_ABAD_R" reason="Never"/>
+    <disable_collisions link1="ELBOW_L" link2="HIP_L" reason="Never"/>
+    <disable_collisions link1="ELBOW_L" link2="HIP_R" reason="Never"/>
+    <disable_collisions link1="ELBOW_L" link2="LOWERSHOULDER_L" reason="Never"/>
+    <disable_collisions link1="ELBOW_L" link2="TIBIA_L" reason="Never"/>
+    <disable_collisions link1="ELBOW_L" link2="TIBIA_R" reason="Never"/>
+    <disable_collisions link1="ELBOW_L" link2="UPPERARM_L" reason="Adjacent"/>
+    <disable_collisions link1="ELBOW_L" link2="UPPERSHOULDER_L" reason="Never"/>
+    <disable_collisions link1="ELBOW_R" link2="FEMUR_L" reason="Never"/>
+    <disable_collisions link1="ELBOW_R" link2="FEMUR_R" reason="Never"/>
+    <disable_collisions link1="ELBOW_R" link2="FOOT_L" reason="Never"/>
+    <disable_collisions link1="ELBOW_R" link2="FOOT_R" reason="Never"/>
+    <disable_collisions link1="ELBOW_R" link2="FOREARM_R" reason="Adjacent"/>
+    <disable_collisions link1="ELBOW_R" link2="HIP_ABAD_L" reason="Never"/>
+    <disable_collisions link1="ELBOW_R" link2="HIP_ABAD_R" reason="Never"/>
+    <disable_collisions link1="ELBOW_R" link2="HIP_L" reason="Never"/>
+    <disable_collisions link1="ELBOW_R" link2="HIP_R" reason="Never"/>
+    <disable_collisions link1="ELBOW_R" link2="LOWERSHOULDER_R" reason="Never"/>
+    <disable_collisions link1="ELBOW_R" link2="TIBIA_L" reason="Never"/>
+    <disable_collisions link1="ELBOW_R" link2="TIBIA_R" reason="Never"/>
+    <disable_collisions link1="ELBOW_R" link2="UPPERARM_R" reason="Adjacent"/>
+    <disable_collisions link1="ELBOW_R" link2="UPPERSHOULDER_R" reason="Never"/>
+    <disable_collisions link1="FEMUR_L" link2="FEMUR_R" reason="Never"/>
+    <disable_collisions link1="FEMUR_L" link2="FOOT_L" reason="Never"/>
+    <disable_collisions link1="FEMUR_L" link2="FOOT_R" reason="Never"/>
+    <disable_collisions link1="FEMUR_L" link2="FOREARM_R" reason="Never"/>
+    <disable_collisions link1="FEMUR_L" link2="HEAD" reason="Never"/>
+    <disable_collisions link1="FEMUR_L" link2="HIP_ABAD_L" reason="Adjacent"/>
+    <disable_collisions link1="FEMUR_L" link2="HIP_ABAD_R" reason="Never"/>
+    <disable_collisions link1="FEMUR_L" link2="HIP_L" reason="Never"/>
+    <disable_collisions link1="FEMUR_L" link2="HIP_R" reason="Never"/>
+    <disable_collisions link1="FEMUR_L" link2="LOWERSHOULDER_L" reason="Never"/>
+    <disable_collisions link1="FEMUR_L" link2="LOWERSHOULDER_R" reason="Never"/>
+    <disable_collisions link1="FEMUR_L" link2="NECK" reason="Never"/>
+    <disable_collisions link1="FEMUR_L" link2="TIBIA_L" reason="Adjacent"/>
+    <disable_collisions link1="FEMUR_L" link2="TIBIA_R" reason="Never"/>
+    <disable_collisions link1="FEMUR_L" link2="UPPERARM_L" reason="Never"/>
+    <disable_collisions link1="FEMUR_L" link2="UPPERARM_R" reason="Never"/>
+    <disable_collisions link1="FEMUR_L" link2="UPPERSHOULDER_L" reason="Never"/>
+    <disable_collisions link1="FEMUR_L" link2="UPPERSHOULDER_R" reason="Never"/>
+    <disable_collisions link1="FEMUR_L" link2="UPPERWRIST_R" reason="Never"/>
+    <disable_collisions link1="FEMUR_R" link2="FOOT_L" reason="Never"/>
+    <disable_collisions link1="FEMUR_R" link2="FOOT_R" reason="Never"/>
+    <disable_collisions link1="FEMUR_R" link2="FOREARM_L" reason="Never"/>
+    <disable_collisions link1="FEMUR_R" link2="HEAD" reason="Never"/>
+    <disable_collisions link1="FEMUR_R" link2="HIP_ABAD_L" reason="Never"/>
+    <disable_collisions link1="FEMUR_R" link2="HIP_ABAD_R" reason="Adjacent"/>
+    <disable_collisions link1="FEMUR_R" link2="HIP_L" reason="Never"/>
+    <disable_collisions link1="FEMUR_R" link2="HIP_R" reason="Never"/>
+    <disable_collisions link1="FEMUR_R" link2="LOWERSHOULDER_L" reason="Never"/>
+    <disable_collisions link1="FEMUR_R" link2="LOWERSHOULDER_R" reason="Never"/>
+    <disable_collisions link1="FEMUR_R" link2="NECK" reason="Never"/>
+    <disable_collisions link1="FEMUR_R" link2="TIBIA_L" reason="Never"/>
+    <disable_collisions link1="FEMUR_R" link2="TIBIA_R" reason="Adjacent"/>
+    <disable_collisions link1="FEMUR_R" link2="UPPERARM_L" reason="Never"/>
+    <disable_collisions link1="FEMUR_R" link2="UPPERARM_R" reason="Never"/>
+    <disable_collisions link1="FEMUR_R" link2="UPPERSHOULDER_L" reason="Never"/>
+    <disable_collisions link1="FEMUR_R" link2="UPPERSHOULDER_R" reason="Never"/>
+    <disable_collisions link1="FEMUR_R" link2="UPPERWRIST_L" reason="Never"/>
+    <disable_collisions link1="FOOT_L" link2="FOOT_R" reason="Never"/>
+    <disable_collisions link1="FOOT_L" link2="FOREARM_L" reason="Never"/>
+    <disable_collisions link1="FOOT_L" link2="FOREARM_R" reason="Never"/>
+    <disable_collisions link1="FOOT_L" link2="HEAD" reason="Never"/>
+    <disable_collisions link1="FOOT_L" link2="HIP_ABAD_L" reason="Never"/>
+    <disable_collisions link1="FOOT_L" link2="HIP_ABAD_R" reason="Never"/>
+    <disable_collisions link1="FOOT_L" link2="HIP_L" reason="Never"/>
+    <disable_collisions link1="FOOT_L" link2="HIP_R" reason="Never"/>
+    <disable_collisions link1="FOOT_L" link2="LOWERSHOULDER_L" reason="Never"/>
+    <disable_collisions link1="FOOT_L" link2="LOWERSHOULDER_R" reason="Never"/>
+    <disable_collisions link1="FOOT_L" link2="LOWERWRIST_L" reason="Never"/>
+    <disable_collisions link1="FOOT_L" link2="LOWERWRIST_R" reason="Never"/>
+    <disable_collisions link1="FOOT_L" link2="NECK" reason="Never"/>
+    <disable_collisions link1="FOOT_L" link2="TIBIA_L" reason="Never"/>
+    <disable_collisions link1="FOOT_L" link2="TIBIA_R" reason="Never"/>
+    <disable_collisions link1="FOOT_L" link2="UPPERARM_L" reason="Never"/>
+    <disable_collisions link1="FOOT_L" link2="UPPERARM_R" reason="Never"/>
+    <disable_collisions link1="FOOT_L" link2="UPPERSHOULDER_L" reason="Never"/>
+    <disable_collisions link1="FOOT_L" link2="UPPERSHOULDER_R" reason="Never"/>
+    <disable_collisions link1="FOOT_L" link2="UPPERWRIST_L" reason="Never"/>
+    <disable_collisions link1="FOOT_L" link2="UPPERWRIST_R" reason="Never"/>
+    <!-- ####################################################################3 -->
+    <disable_collisions link1="FOOT_L" link2="left_tcp" reason="Never"/>
+    <disable_collisions link1="FOOT_L" link2="right_tcp" reason="Never"/>
+    <disable_collisions link1="FOOT_R" link2="left_tcp" reason="Never"/>
+    <disable_collisions link1="FOOT_R" link2="right_tcp" reason="Never"/>
+    <!-- ####################################################################3 -->
+    <disable_collisions link1="FOOT_R" link2="FOREARM_L" reason="Never"/>
+    <disable_collisions link1="FOOT_R" link2="FOREARM_R" reason="Never"/>
+    <disable_collisions link1="FOOT_R" link2="HEAD" reason="Never"/>
+    <disable_collisions link1="FOOT_R" link2="HIP_ABAD_L" reason="Never"/>
+    <disable_collisions link1="FOOT_R" link2="HIP_ABAD_R" reason="Never"/>
+    <disable_collisions link1="FOOT_R" link2="HIP_L" reason="Never"/>
+    <disable_collisions link1="FOOT_R" link2="HIP_R" reason="Never"/>
+    <disable_collisions link1="FOOT_R" link2="LOWERSHOULDER_L" reason="Never"/>
+    <disable_collisions link1="FOOT_R" link2="LOWERSHOULDER_R" reason="Never"/>
+    <disable_collisions link1="FOOT_R" link2="LOWERWRIST_L" reason="Never"/>
+    <disable_collisions link1="FOOT_R" link2="LOWERWRIST_R" reason="Never"/>
+    <disable_collisions link1="FOOT_R" link2="NECK" reason="Never"/>
+    <disable_collisions link1="FOOT_R" link2="TIBIA_L" reason="Never"/>
+    <disable_collisions link1="FOOT_R" link2="TIBIA_R" reason="Never"/>
+    <disable_collisions link1="FOOT_R" link2="UPPERARM_L" reason="Never"/>
+    <disable_collisions link1="FOOT_R" link2="UPPERARM_R" reason="Never"/>
+    <disable_collisions link1="FOOT_R" link2="UPPERSHOULDER_L" reason="Never"/>
+    <disable_collisions link1="FOOT_R" link2="UPPERSHOULDER_R" reason="Never"/>
+    <disable_collisions link1="FOOT_R" link2="UPPERWRIST_L" reason="Never"/>
+    <disable_collisions link1="FOOT_R" link2="UPPERWRIST_R" reason="Never"/>
+    <disable_collisions link1="FOREARM_L" link2="HIP_ABAD_R" reason="Never"/>
+    <disable_collisions link1="FOREARM_L" link2="TIBIA_L" reason="Never"/>
+    <disable_collisions link1="FOREARM_L" link2="TIBIA_R" reason="Never"/>
+    <disable_collisions link1="FOREARM_L" link2="UPPERWRIST_L" reason="Adjacent"/>
+    <disable_collisions link1="FOREARM_R" link2="HIP_ABAD_L" reason="Never"/>
+    <disable_collisions link1="FOREARM_R" link2="TIBIA_L" reason="Never"/>
+    <disable_collisions link1="FOREARM_R" link2="TIBIA_R" reason="Never"/>
+    <disable_collisions link1="FOREARM_R" link2="UPPERWRIST_R" reason="Adjacent"/>
+    <disable_collisions link1="HEAD" link2="HIP_ABAD_L" reason="Never"/>
+    <disable_collisions link1="HEAD" link2="HIP_ABAD_R" reason="Never"/>
+    <disable_collisions link1="HEAD" link2="HIP_L" reason="Never"/>
+    <disable_collisions link1="HEAD" link2="HIP_R" reason="Never"/>
+    <!-- <disable_collisions link1="HEAD" link2="LOWERSHOULDER_L" reason="Never"/>
+    <disable_collisions link1="HEAD" link2="LOWERSHOULDER_R" reason="Never"/> -->
+    <disable_collisions link1="HEAD" link2="NECK" reason="Adjacent"/>
+    <disable_collisions link1="HEAD" link2="TIBIA_L" reason="Never"/>
+    <disable_collisions link1="HEAD" link2="TIBIA_R" reason="Never"/>
+    <disable_collisions link1="HEAD" link2="UPPERSHOULDER_L" reason="Never"/>
+    <disable_collisions link1="HEAD" link2="UPPERSHOULDER_R" reason="Never"/>
+    <!-- ####################################################################3 -->
+    <!-- <disable_collisions link1="HEAD" link2="left_tcp" reason="Never"/>
+    <disable_collisions link1="HEAD" link2="right_tcp" reason="Never"/> -->
+    <!-- ####################################################################3 -->
+    <disable_collisions link1="HIP_ABAD_L" link2="HIP_ABAD_R" reason="Never"/>
+    <disable_collisions link1="HIP_ABAD_L" link2="HIP_L" reason="Adjacent"/>
+    <disable_collisions link1="HIP_ABAD_L" link2="HIP_R" reason="Never"/>
+    <disable_collisions link1="HIP_ABAD_L" link2="LOWERSHOULDER_L" reason="Never"/>
+    <disable_collisions link1="HIP_ABAD_L" link2="LOWERSHOULDER_R" reason="Never"/>
+    <disable_collisions link1="HIP_ABAD_L" link2="NECK" reason="Never"/>
+    <disable_collisions link1="HIP_ABAD_L" link2="TIBIA_L" reason="Never"/>
+    <disable_collisions link1="HIP_ABAD_L" link2="TIBIA_R" reason="Never"/>
+    <disable_collisions link1="HIP_ABAD_L" link2="UPPERARM_L" reason="Never"/>
+    <disable_collisions link1="HIP_ABAD_L" link2="UPPERARM_R" reason="Never"/>
+    <disable_collisions link1="HIP_ABAD_L" link2="UPPERSHOULDER_L" reason="Never"/>
+    <disable_collisions link1="HIP_ABAD_L" link2="UPPERSHOULDER_R" reason="Never"/>
+    <!-- ####################################################################3 -->
+    <disable_collisions link1="HIP_ABAD_L" link2="left_link" reason="Never"/>
+    <disable_collisions link1="HIP_ABAD_L" link2="right_link" reason="Never"/>
+    <disable_collisions link1="HIP_ABAD_R" link2="left_link" reason="Never"/>
+    <disable_collisions link1="HIP_ABAD_R" link2="right_link" reason="Never"/>
+    <!-- ####################################################################3 -->
+    <disable_collisions link1="HIP_ABAD_R" link2="HIP_L" reason="Never"/>
+    <disable_collisions link1="HIP_ABAD_R" link2="HIP_R" reason="Adjacent"/>
+    <disable_collisions link1="HIP_ABAD_R" link2="LOWERSHOULDER_L" reason="Never"/>
+    <disable_collisions link1="HIP_ABAD_R" link2="LOWERSHOULDER_R" reason="Never"/>
+    <disable_collisions link1="HIP_ABAD_R" link2="NECK" reason="Never"/>
+    <disable_collisions link1="HIP_ABAD_R" link2="TIBIA_L" reason="Never"/>
+    <disable_collisions link1="HIP_ABAD_R" link2="TIBIA_R" reason="Never"/>
+    <disable_collisions link1="HIP_ABAD_R" link2="UPPERARM_L" reason="Never"/>
+    <disable_collisions link1="HIP_ABAD_R" link2="UPPERARM_R" reason="Never"/>
+    <disable_collisions link1="HIP_ABAD_R" link2="UPPERSHOULDER_L" reason="Never"/>
+    <disable_collisions link1="HIP_ABAD_R" link2="UPPERSHOULDER_R" reason="Never"/>
+    <disable_collisions link1="HIP_L" link2="HIP_R" reason="Never"/>
+    <disable_collisions link1="HIP_L" link2="LOWERSHOULDER_L" reason="Never"/>
+    <disable_collisions link1="HIP_L" link2="LOWERSHOULDER_R" reason="Never"/>
+    <disable_collisions link1="HIP_L" link2="NECK" reason="Never"/>
+    <disable_collisions link1="HIP_L" link2="TIBIA_L" reason="Never"/>
+    <disable_collisions link1="HIP_L" link2="TIBIA_R" reason="Never"/>
+    <disable_collisions link1="HIP_L" link2="UPPERARM_L" reason="Never"/>
+    <disable_collisions link1="HIP_L" link2="UPPERARM_R" reason="Never"/>
+    <disable_collisions link1="HIP_L" link2="UPPERSHOULDER_L" reason="Never"/>
+    <disable_collisions link1="HIP_L" link2="UPPERSHOULDER_R" reason="Never"/>
+    <!-- ####################################################################3 -->
+    <disable_collisions link1="HIP_L" link2="left_link" reason="Never"/>
+    <disable_collisions link1="HIP_L" link2="right_link" reason="Never"/>
+    <disable_collisions link1="HIP_R" link2="left_link" reason="Never"/>
+    <disable_collisions link1="HIP_R" link2="right_link" reason="Never"/>
+    <!-- ####################################################################3 -->
+    <disable_collisions link1="HIP_R" link2="LOWERSHOULDER_L" reason="Never"/>
+    <disable_collisions link1="HIP_R" link2="LOWERSHOULDER_R" reason="Never"/>
+    <disable_collisions link1="HIP_R" link2="NECK" reason="Never"/>
+    <disable_collisions link1="HIP_R" link2="TIBIA_L" reason="Never"/>
+    <disable_collisions link1="HIP_R" link2="TIBIA_R" reason="Never"/>
+    <disable_collisions link1="HIP_R" link2="UPPERARM_L" reason="Never"/>
+    <disable_collisions link1="HIP_R" link2="UPPERARM_R" reason="Never"/>
+    <disable_collisions link1="HIP_R" link2="UPPERSHOULDER_L" reason="Never"/>
+    <disable_collisions link1="HIP_R" link2="UPPERSHOULDER_R" reason="Never"/>
+    <disable_collisions link1="LOWERSHOULDER_L" link2="LOWERSHOULDER_R" reason="Never"/>
+    <disable_collisions link1="LOWERSHOULDER_L" link2="NECK" reason="Never"/>
+    <disable_collisions link1="LOWERSHOULDER_L" link2="TIBIA_L" reason="Never"/>
+    <disable_collisions link1="LOWERSHOULDER_L" link2="TIBIA_R" reason="Never"/>
+    <disable_collisions link1="LOWERSHOULDER_L" link2="UPPERARM_L" reason="Adjacent"/>
+    <disable_collisions link1="LOWERSHOULDER_L" link2="UPPERSHOULDER_L" reason="Adjacent"/>
+    <disable_collisions link1="LOWERSHOULDER_L" link2="UPPERSHOULDER_R" reason="Never"/>
+    <disable_collisions link1="LOWERSHOULDER_R" link2="NECK" reason="Never"/>
+    <disable_collisions link1="LOWERSHOULDER_R" link2="TIBIA_L" reason="Never"/>
+    <disable_collisions link1="LOWERSHOULDER_R" link2="TIBIA_R" reason="Never"/>
+    <disable_collisions link1="LOWERSHOULDER_R" link2="UPPERARM_R" reason="Adjacent"/>
+    <disable_collisions link1="LOWERSHOULDER_R" link2="UPPERSHOULDER_L" reason="Never"/>
+    <disable_collisions link1="LOWERSHOULDER_R" link2="UPPERSHOULDER_R" reason="Adjacent"/>
+    <disable_collisions link1="LOWERWRIST_L" link2="TIBIA_L" reason="Never"/>
+    <disable_collisions link1="LOWERWRIST_L" link2="TIBIA_R" reason="Never"/>
+    <disable_collisions link1="LOWERWRIST_L" link2="UPPERWRIST_L" reason="Adjacent"/>
+    <disable_collisions link1="LOWERWRIST_R" link2="TIBIA_L" reason="Never"/>
+    <disable_collisions link1="LOWERWRIST_R" link2="TIBIA_R" reason="Never"/>
+    <disable_collisions link1="LOWERWRIST_R" link2="UPPERWRIST_R" reason="Adjacent"/>
+    <disable_collisions link1="NECK" link2="TIBIA_L" reason="Never"/>
+    <disable_collisions link1="NECK" link2="TIBIA_R" reason="Never"/>
+    <!-- ####################################################################3 -->
+    <disable_collisions link1="NECK" link2="left_link" reason="Never"/>
+    <disable_collisions link1="NECK" link2="right_link" reason="Never"/>
+    <!-- ####################################################################3 -->
+    <disable_collisions link1="NECK" link2="UPPERSHOULDER_R" reason="Never"/>
+    <disable_collisions link1="NECK" link2="UPPERSHOULDER_L" reason="Never"/>
+    <disable_collisions link1="TIBIA_L" link2="TIBIA_R" reason="Never"/>
+    <disable_collisions link1="TIBIA_L" link2="UPPERARM_L" reason="Never"/>
+    <disable_collisions link1="TIBIA_L" link2="UPPERARM_R" reason="Never"/>
+    <disable_collisions link1="TIBIA_L" link2="UPPERSHOULDER_L" reason="Never"/>
+    <disable_collisions link1="TIBIA_L" link2="UPPERSHOULDER_R" reason="Never"/>
+    <disable_collisions link1="TIBIA_L" link2="UPPERWRIST_L" reason="Never"/>
+    <disable_collisions link1="TIBIA_L" link2="UPPERWRIST_R" reason="Never"/>
+    <!-- ####################################################################3 -->
+    <disable_collisions link1="TIBIA_L" link2="left_link" reason="Never"/>
+    <disable_collisions link1="TIBIA_L" link2="right_link" reason="Never"/>
+    <disable_collisions link1="TIBIA_R" link2="left_link" reason="Never"/>
+    <disable_collisions link1="TIBIA_R" link2="right_link" reason="Never"/>
+    <!-- ####################################################################3 -->
+    <disable_collisions link1="TIBIA_R" link2="UPPERARM_L" reason="Never"/>
+    <disable_collisions link1="TIBIA_R" link2="UPPERARM_R" reason="Never"/>
+    <disable_collisions link1="TIBIA_R" link2="UPPERSHOULDER_L" reason="Never"/>
+    <disable_collisions link1="TIBIA_R" link2="UPPERSHOULDER_R" reason="Never"/>
+    <disable_collisions link1="TIBIA_R" link2="UPPERWRIST_L" reason="Never"/>
+    <disable_collisions link1="TIBIA_R" link2="UPPERWRIST_R" reason="Never"/>
+    <disable_collisions link1="UPPERARM_L" link2="UPPERSHOULDER_L" reason="Never"/>
+    <disable_collisions link1="UPPERARM_L" link2="UPPERSHOULDER_R" reason="Never"/>
+    <disable_collisions link1="UPPERARM_R" link2="UPPERSHOULDER_L" reason="Never"/>
+    <disable_collisions link1="UPPERARM_R" link2="UPPERSHOULDER_R" reason="Never"/>
+    <disable_collisions link1="UPPERSHOULDER_L" link2="UPPERSHOULDER_R" reason="Never"/>
+
+    <!-- ==========     custom ones do not need to undergo collision detection  =============================== -->
+    <disable_collisions link1="NECK" link2="UPPERARM_L" reason="Never"/>
+    <disable_collisions link1="NECK" link2="ELBOW_L" reason="Never"/>
+    <disable_collisions link1="NECK" link2="FOREARM_L" reason="Never"/>
+    <disable_collisions link1="NECK" link2="UPPERWRIST_L" reason="Never"/>
+    <disable_collisions link1="NECK" link2="LOWERWRIST_L" reason="Never"/>
+    <disable_collisions link1="NECK" link2="UPPERARM_R" reason="Never"/>
+    <disable_collisions link1="NECK" link2="ELBOW_R" reason="Never"/>
+    <disable_collisions link1="NECK" link2="FOREARM_R" reason="Never"/>
+    <disable_collisions link1="NECK" link2="UPPERWRIST_R" reason="Never"/>
+    <disable_collisions link1="NECK" link2="LOWERWRIST_R" reason="Never"/>
+
+    <disable_collisions link1="HEAD" link2="UPPERARM_L" reason="Never"/>
+    <!-- <disable_collisions link1="HEAD" link2="ELBOW_L" reason="Never"/> -->
+    <!-- <disable_collisions link1="HEAD" link2="FOREARM_L" reason="Never"/> -->
+    <!-- <disable_collisions link1="HEAD" link2="UPPERWRIST_L" reason="Never"/> -->
+    <!-- <disable_collisions link1="HEAD" link2="LOWERWRIST_L" reason="Never"/> -->
+    <disable_collisions link1="HEAD" link2="UPPERARM_R" reason="Never"/>
+    <!-- <disable_collisions link1="HEAD" link2="ELBOW_R" reason="Never"/> -->
+    <!-- <disable_collisions link1="HEAD" link2="FOREARM_R" reason="Never"/> -->
+    <!-- <disable_collisions link1="HEAD" link2="UPPERWRIST_R" reason="Never"/> -->
+    <!-- <disable_collisions link1="HEAD" link2="LOWERWRIST_R" reason="Never"/> -->
+
+    <disable_collisions link1="HIP_L" link2="FOREARM_L" reason="Never"/>
+    <disable_collisions link1="HIP_L" link2="UPPERWRIST_L" reason="Never"/>
+    <disable_collisions link1="HIP_L" link2="LOWERWRIST_L" reason="Never"/>
+    <disable_collisions link1="HIP_L" link2="FOREARM_R" reason="Never"/>
+    <disable_collisions link1="HIP_L" link2="UPPERWRIST_R" reason="Never"/>
+    <disable_collisions link1="HIP_L" link2="LOWERWRIST_R" reason="Never"/>
+
+    <disable_collisions link1="HIP_ABAD_L" link2="FOREARM_L" reason="Never"/>
+    <disable_collisions link1="HIP_ABAD_L" link2="UPPERWRIST_L" reason="Never"/>
+    <disable_collisions link1="HIP_ABAD_L" link2="LOWERWRIST_L" reason="Never"/>
+    <disable_collisions link1="HIP_ABAD_L" link2="LOWERWRIST_R" reason="Never"/>
+    <disable_collisions link1="HIP_ABAD_L" link2="UPPERWRIST_R" reason="Never"/>
+
+    <disable_collisions link1="HIP_ABAD_R" link2="FOREARM_R" reason="Never"/>
+    <disable_collisions link1="HIP_ABAD_R" link2="UPPERWRIST_L" reason="Never"/>
+    <disable_collisions link1="HIP_ABAD_R" link2="LOWERWRIST_L" reason="Never"/>
+    <disable_collisions link1="HIP_ABAD_R" link2="LOWERWRIST_R" reason="Never"/>
+    <disable_collisions link1="HIP_ABAD_R" link2="UPPERWRIST_R" reason="Never"/>
+
+    <disable_collisions link1="FEMUR_L" link2="FOREARM_L" reason="Never"/>
+    <disable_collisions link1="FEMUR_L" link2="UPPERWRIST_L" reason="Never"/>
+    <disable_collisions link1="FEMUR_L" link2="LOWERWRIST_L" reason="Never"/>
+    <disable_collisions link1="FEMUR_L" link2="LOWERWRIST_R" reason="Never"/>
+
+    <disable_collisions link1="FEMUR_R" link2="FOREARM_R" reason="Never"/>
+    <disable_collisions link1="FEMUR_R" link2="UPPERWRIST_R" reason="Never"/>
+    <disable_collisions link1="FEMUR_R" link2="LOWERWRIST_L" reason="Never"/>
+    <disable_collisions link1="FEMUR_R" link2="LOWERWRIST_R" reason="Never"/>
+
+    <disable_collisions link1="HIP_R" link2="FOREARM_L" reason="Never"/>
+    <disable_collisions link1="HIP_R" link2="UPPERWRIST_L" reason="Never"/>
+    <disable_collisions link1="HIP_R" link2="LOWERWRIST_L" reason="Never"/>
+    <disable_collisions link1="HIP_R" link2="FOREARM_R" reason="Never"/>
+    <disable_collisions link1="HIP_R" link2="UPPERWRIST_R" reason="Never"/>
+    <disable_collisions link1="HIP_R" link2="LOWERWRIST_R" reason="Never"/>
+<!-- ================ ========================================================== -->
+</robot>

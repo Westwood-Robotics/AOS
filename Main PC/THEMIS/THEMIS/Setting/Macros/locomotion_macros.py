@@ -3,9 +3,9 @@ __author__    = "Westwood Robotics Corporation"
 __email__     = "info@westwoodrobotics.io"
 __copyright__ = "Copyright 2026 Westwood Robotics Corporation"
 __date__      = "November 3, 2023"
-__update__    = "August 25, 2025"
+__update__    = "September 11, 2026"
 __project__   = "AOS"
-__version__   = "0.2.4"
+__version__   = "0.4.0"
 __status__    = "Production"
 
 '''
@@ -43,3 +43,10 @@ LEFT  = -1
 # ------------------------------
 FOOT_SWING  = 1
 FOOT_STANCE = 0
+
+# ------------------------------
+# WALKING MODE
+# ------------------------------
+NORMAL = 0
+GLOBAL = 1
+MOVETO = 2

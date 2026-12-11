@@ -3,9 +3,9 @@ __author__    = "Westwood Robotics Corporation"
 __email__     = "info@westwoodrobotics.io"
 __copyright__ = "Copyright 2026 Westwood Robotics Corporation"
 __date__      = "September 12, 2023"
-__update__    = "August 25, 2025"
+__update__    = "September 11, 2026"
 __project__   = "AOS"
-__version__   = "0.2.4"
+__version__   = "0.4.0"
 __status__    = "Production"
 
 '''
@@ -26,7 +26,7 @@ if __name__ == '__main__':
     elif chain == 'll':
         bam = bear_actuator_manager.BearActuatorManager(port=LEG_L_BEAR_PORT, baudrate=BEAR_BAUDRATE)
         bear_list = LEG_L_BEAR_ID_LIST
-        bear_list = [8, 9, 10, 11, 12]
+        # bear_list = [8, 9, 10, 11, 12]
     elif chain == 'ra':
         bam = bear_actuator_manager.BearActuatorManager(port=ARM_R_BEAR_PORT, baudrate=BEAR_BAUDRATE)
         bear_list = ARM_R_BEAR_ID_LIST

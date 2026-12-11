@@ -3,9 +3,9 @@ __author__    = "Westwood Robotics Corporation"
 __email__     = "info@westwoodrobotics.io"
 __copyright__ = "Copyright 2026 Westwood Robotics Corporation"
 __date__      = "March 5, 2025"
-__update__    = "August 25, 2025"
+__update__    = "September 11, 2026"
 __project__   = "AOS"
-__version__   = "0.2.4"
+__version__   = "0.4.0"
 __status__    = "Production"
 
 '''
@@ -23,17 +23,18 @@ from Library.THEMIS_BATTERY import Manager as battery_manager
 
 
 def main_loop():
-    loop_freq     = 5
-    loop_duration = 1. / loop_freq
+    loop_frequency = 2
+    loop_duration  = 1. / loop_frequency
+    loop_duration2 = loop_duration * 1.5
 
-    print("====== THEMIS Battery Communication Thread is running at", loop_freq, "Hz... ======")
+    print("====== THEMIS Battery Communication Thread is running at", loop_frequency, "Hz... ======")
 
     thread_check = False
     t0 = time.perf_counter()
     while True:
         loop_start_time = time.perf_counter()
 
-        if not thread_check and loop_start_time - t0 > 1:
+        if not thread_check and loop_start_time - t0 > 1.:
             cprint("THREAD IS DOING GREAT!", 'green')
             MM.THREAD_STATE.set({'battery': np.array([1])}, opt='update')  # thread is running
             thread_check = True
@@ -53,8 +54,8 @@ def main_loop():
 
         # check time to ensure the thread stays at a consistent running loop
         loop_elapsed_time = time.perf_counter() - loop_start_time
-        if loop_elapsed_time > loop_duration * 1.5:
-            cprint("Delayed " + str(1e3 * (loop_elapsed_time - loop_duration))[0:5] + " ms", 'yellow')
+        if loop_elapsed_time > loop_duration2:
+            cprint("Delayed %.2f ms" % (1e3 * (loop_elapsed_time - loop_duration)), 'yellow')
         elif loop_elapsed_time < loop_duration:
             # while time.perf_counter() - loop_start_time < loop_duration:
             #     pass

@@ -3,9 +3,9 @@ __author__    = "Westwood Robotics Corporation"
 __email__     = "info@westwoodrobotics.io"
 __copyright__ = "Copyright 2026 Westwood Robotics Corporation"
 __date__      = "November 20, 2023"
-__update__    = "August 25, 2025"
+__update__    = "September 24, 2026"
 __project__   = "AOS"
-__version__   = "0.2.4"
+__version__   = "0.4.0"
 __status__    = "Production"
 
 '''
@@ -74,14 +74,14 @@ class StateEstimation:
         self.foot_contact_force = np.zeros((2, 3))
         self.foot_contact_state = np.zeros(2)  # 0/1
 
-        self.foot_contact_for_thres = 80.0 if HARDWARE else 25.0
+        self.foot_contact_for_thres = 80.0 if HARDWARE else 40.0
         self.foot_contact_vel_thres = 0.05 if HARDWARE else 0.05
 
         # misc
         self.Jw_bb    = np.eye(3, 6)
         self.dJwdq_bb = np.zeros(3)
         self.Jv_wb    = np.zeros((3, 6))
-        
+
         # initialization
         if HARDWARE:
             self.check_sensor()
@@ -146,6 +146,10 @@ class StateEstimation:
         if self.robot.locomotion_phase == STANCE_DOUBLE:
             self.foot_contact_count[0] += 1
             self.foot_contact_count[1] += 1
+            if self.foot_contact_state[0] == 0:
+                self.foot_contact_count[0] = 0
+            elif self.foot_contact_state[1] == 0:
+                self.foot_contact_count[1] = 0
         elif self.robot.locomotion_phase == STANCE_RIGHT:
             self.foot_contact_count[0] += 1
             self.foot_contact_count[1]  = 0
@@ -175,24 +179,34 @@ class StateEstimation:
         """
         Update state estimator
         """
-        if HARDWARE:
-            self.R_wb, self.w_bb, self.bw_bb, self.p_wb, self.v_wb, self.a_wb, self.ba_bb, self.c_wa_r, self.c_wa_l, self.Po, \
-            self.v_bb, self.a_bb, self.heading = EST.run(self.R_wb, self.w_bb, self.bw_bb, self.p_wb, self.v_wb, self.a_wb, self.ba_bb, self.c_wa_r, self.c_wa_l, self.Po,
-                                                         self.p_ba_r, self.p_ba_l, self.v_ba_r, self.v_ba_l, self.p_wa_r, self.p_wa_l, self.Jv_ba_r[:, 0:4], self.Jv_ba_l[:, 0:4], self.R_wa_r, self.R_wa_l,
-                                                         self.robot.imu_rotation_matrix, self.robot.imu_angular_rate, self.robot.imu_acceleration, self.foot_contact_count, self.gcc)
-        else:
-            self.R_wb, self.w_bb, self.bw_bb, self.p_wb, self.v_wb, self.a_wb, self.ba_bb, self.c_wa_r, self.c_wa_l, self.Po, \
-            self.v_bb, self.a_bb, self.heading = EST_SIM.run(self.R_wb, self.w_bb, self.bw_bb, self.p_wb, self.v_wb, self.a_wb, self.ba_bb, self.c_wa_r, self.c_wa_l, self.Po,
+        if ESTIMATION:
+            if HARDWARE:
+                self.R_wb, self.w_bb, self.bw_bb, self.p_wb, self.v_wb, self.a_wb, self.ba_bb, self.c_wa_r, self.c_wa_l, self.Po, \
+                self.v_bb, self.a_bb, self.heading = EST.run(self.R_wb, self.w_bb, self.bw_bb, self.p_wb, self.v_wb, self.a_wb, self.ba_bb, self.c_wa_r, self.c_wa_l, self.Po,
                                                              self.p_ba_r, self.p_ba_l, self.v_ba_r, self.v_ba_l, self.p_wa_r, self.p_wa_l, self.Jv_ba_r[:, 0:4], self.Jv_ba_l[:, 0:4], self.R_wa_r, self.R_wa_l,
                                                              self.robot.imu_rotation_matrix, self.robot.imu_angular_rate, self.robot.imu_acceleration, self.foot_contact_count, self.gcc)
+            else:
+                self.R_wb, self.w_bb, self.bw_bb, self.p_wb, self.v_wb, self.a_wb, self.ba_bb, self.c_wa_r, self.c_wa_l, self.Po, \
+                self.v_bb, self.a_bb, self.heading = EST_SIM.run(self.R_wb, self.w_bb, self.bw_bb, self.p_wb, self.v_wb, self.a_wb, self.ba_bb, self.c_wa_r, self.c_wa_l, self.Po,
+                                                                 self.p_ba_r, self.p_ba_l, self.v_ba_r, self.v_ba_l, self.p_wa_r, self.p_wa_l, self.Jv_ba_r[:, 0:4], self.Jv_ba_l[:, 0:4], self.R_wa_r, self.R_wa_l,
+                                                                 self.robot.imu_rotation_matrix, self.robot.imu_angular_rate, self.robot.imu_acceleration, self.foot_contact_count, self.gcc)
+        else:
+            self.robot.update_base_states()
+            self.p_wb = self.robot.p_wb
+            self.v_wb = self.robot.v_wb
+            self.a_wb = self.robot.a_wb
+            self.R_wb = self.robot.R_wb
+            self.w_bb = self.robot.w_bb
+            self.v_bb = self.R_wb.T @ self.robot.v_wb
 
     def update_model(self):
         """
         Update robot states based on estimation
         """
         # kinematics
-        self.Jv_wb[0:3, 3:6] = np.array(self.R_wb)
-        self.dJvdq_wb = self.R_wb @ MF.hat(self.w_bb) @ self.v_bb
+        if ESTIMATION:
+            self.Jv_wb[0:3, 3:6] = np.array(self.R_wb)
+            self.dJvdq_wb = self.R_wb @ MF.hat(self.w_bb) @ self.v_bb
 
         self.R_wa_r, self.w_fa_r, self.p_wa_r, self.v_wa_r, self.Jw_fa_r, self.dJwdq_fa_r, self.Jv_wa_r, self.dJvdq_wa_r = KIN.base2world(self.R_wb, self.w_bb, self.p_wb, self.v_bb, self.R_ba_r, self.w_ba_r, self.p_ba_r, self.v_ba_r, self.Jw_ba_r, self.dJwdq_ba_r, self.Jv_ba_r, self.dJvdq_ba_r)
         self.R_wa_l, self.w_fa_l, self.p_wa_l, self.v_wa_l, self.Jw_fa_l, self.dJwdq_fa_l, self.Jv_wa_l, self.dJvdq_wa_l = KIN.base2world(self.R_wb, self.w_bb, self.p_wb, self.v_bb, self.R_ba_l, self.w_ba_l, self.p_ba_l, self.v_ba_l, self.Jw_ba_l, self.dJwdq_ba_l, self.Jv_ba_l, self.dJvdq_ba_l)
@@ -226,8 +240,8 @@ class StateEstimation:
                     if abs(valv) < self.foot_contact_vel_thres:
                         self.foot_contact_state[idx] = 1
                 else:
-                    # if self.robot.des_v_wa[LEG][2] < -0.20 and valv > self.robot.des_v_wa[LEG][2] * 0.8:
-                    if valv > self.robot.des_v_wa[LEG][2] * 0.8:
+                    # if self.robot.des_v_wf[LEG][2] < -0.20 and valv > self.robot.des_v_wf[LEG][2] * 0.8:
+                    if valv > self.robot.des_v_wf[LEG][2] * 0.8:
                         self.foot_contact_state[idx] = 1
             else:
                 self.foot_contact_state[idx] = 0
@@ -246,32 +260,34 @@ class StateEstimation:
         if self.robot.locomotion_phase in [STANCE_DOUBLE, STANCE_RIGHT, STANCE_LEFT]:
             if HARDWARE:
                 bet = 0.1  # must be greater than 0 less than 1
-                cop_offset = 0.10
+                cop_offset = 0.05
             else:
                 bet = 0.1
-                cop_offset = 0.10
+                cop_offset = 0.05
             vec = self.p_wg - self.p_wcop
             vec[2] += cop_offset
             k_wc_obs = self.h[0:3] + ROBOT_MASS * MF.hat(vec) @ self.v_wg
-            self.k_wc[0] = bet * (self.k_wc[0] - ROBOT_MASS * GRAVITY_ACCEL * vec[1] * self.dt) + (1 - bet) * k_wc_obs[0]
-            self.k_wc[1] = bet * (self.k_wc[1] + ROBOT_MASS * GRAVITY_ACCEL * vec[0] * self.dt) + (1 - bet) * k_wc_obs[1]
+            # k_wc_obs = ROBOT_MASS * MF.hat(vec) @ self.v_wg
+            self.k_wc[0] = bet * (self.k_wc[0] - ROBOT_WEIGHT * vec[1] * self.dt) + (1 - bet) * k_wc_obs[0]
+            self.k_wc[1] = bet * (self.k_wc[1] + ROBOT_WEIGHT * vec[0] * self.dt) + (1 - bet) * k_wc_obs[1]
 
     def set_states(self):
         """
         Save estimated robot states to shared memory
         """
-        base_data = {}
-        base_data['base_position']        = self.p_wb
-        base_data['base_velocity']        = self.v_wb
-        base_data['base_acceleration']    = self.a_wb
-        base_data['base_rotation_matrix'] = self.R_wb
-        base_data['base_heading']         = np.array([self.heading])
-        base_data['base_angular_rate']    = self.w_bb
-        base_data['base_Jw']              = self.Jw_bb
-        base_data['base_dJwdq']           = self.dJwdq_bb
-        base_data['base_Jv']              = self.Jv_wb
-        base_data['base_dJvdq']           = self.dJvdq_wb
-        MM.BASE_STATE.set(base_data)
+        if ESTIMATION:
+            base_data = {}
+            base_data['base_position']        = self.p_wb
+            base_data['base_velocity']        = self.v_wb
+            base_data['base_acceleration']    = self.a_wb
+            base_data['base_rotation_matrix'] = self.R_wb
+            base_data['base_heading']         = np.array([self.heading])
+            base_data['base_angular_rate']    = self.w_bb
+            base_data['base_Jw']              = self.Jw_bb
+            base_data['base_dJwdq']           = self.dJwdq_bb
+            base_data['base_Jv']              = self.Jv_wb
+            base_data['base_dJvdq']           = self.dJvdq_wb
+            MM.BASE_STATE.set(base_data)
 
         com_data = {}
         com_data['com_position']         = self.p_wg
@@ -279,9 +295,9 @@ class StateEstimation:
         com_data['linear_momentum']      = self.h[3:6]
         com_data['angular_momentum']     = self.h[0:3]
         com_data['angular_momentum_cop'] = self.k_wc
-        com_data['H_matrix']             = self.H
-        com_data['CG_vector']            = self.CG
-        com_data['AG_matrix']            = self.AG
+        com_data['H_matrix']             = self.H[0:32, 0:32]
+        com_data['CG_vector']            = self.CG[0:32]
+        com_data['AG_matrix']            = self.AG[:, 0:32]
         com_data['dAGdq_vector']         = self.dAGdq
         MM.COM_STATE.set(com_data)
 
@@ -368,6 +384,10 @@ class StateEstimation:
         head_camera_data['head_camera_velocity']        = self.v_wc
         MM.HEAD_CAMERA_STATE.set(head_camera_data)
 
+        # ground_data = {}
+        # ground_data['ground_height'] = self.p_wcop[2]
+        # MM.GROUND_STATE.set(ground_data)
+
     def check_sensor(self):
         """
         Check sensor
@@ -393,8 +413,9 @@ class StateEstimation:
 
 def main_loop():
     # Frequency
-    loop_freq     = 500  # run at 500 Hz
-    loop_duration = 1. / loop_freq
+    loop_freq      = 500  # run at 500 Hz
+    loop_duration  = 1. / loop_freq
+    loop_duration2 = loop_duration * 1.5
 
     check_thread_frequency = 10
     check_thread_duration  = 1. / check_thread_frequency
@@ -405,7 +426,7 @@ def main_loop():
     # State Estimation Setup
     se = StateEstimation(robot=Themis, frequency=loop_freq)
 
-    print("====== The State Estimation Thread is running at", loop_freq, "Hz... ======")
+    print("====== THEMIS State Estimation Thread is running at", loop_freq, "Hz... ======")
 
     last_check_thread_time = Themis.get_time()
 
@@ -423,7 +444,7 @@ def main_loop():
             if Themis.thread_issue():
                 Themis.stop_threading()
 
-        if not thread_check and loop_start_time - t0 > 1:
+        if not thread_check and loop_start_time - t0 > 1.:
             if np.all(se.foot_contact_state):
                 cprint("THREAD IS DOING GREAT!", 'green')
                 MM.THREAD_STATE.set({'estimation': np.array([1])}, opt='update')  # thread is running
@@ -436,8 +457,8 @@ def main_loop():
 
         # check time to ensure the thread stays at a consistent running loop
         loop_elapsed_time = Themis.get_time() - loop_start_time
-        if loop_elapsed_time > loop_duration * 1.5:
-            cprint("Delayed " + str(1e3 * (loop_elapsed_time - loop_duration))[0:5] + " ms", 'yellow')
+        if loop_elapsed_time > loop_duration2:
+            cprint("Delayed %.2f ms" % (1e3 * (loop_elapsed_time - loop_duration)), 'yellow')
         elif loop_elapsed_time < loop_duration:
             # if HARDWARE:
             #     time.sleep(max(0, loop_duration - loop_elapsed_time - 5e-5))
@@ -449,16 +470,16 @@ def main_loop():
 
 
 if __name__ == '__main__':
-    if ESTIMATION:
-        try:
-            main_loop()
-        except RDS.ROBOT_NOT_ON_GROUND:
-            cprint("ROBOT IS NOT ON THE GROUND!", 'red')
-            MM.THREAD_STATE.set({'estimation': np.array([3])}, opt='update')  # robot not on ground
-        except RDS.THREAD_STOP:
-            cprint("THREAD STOPPED PEACEFULLY!", 'light_grey')
-            MM.THREAD_STATE.set({'estimation': np.array([0])}, opt='update')  # thread is stopped
-        except (Exception, KeyboardInterrupt) as error:
-            traceback.print_exc()
-            cprint("THREAD IN ERROR! TERMINATE NOW!", 'red')
-            MM.THREAD_STATE.set({'estimation': np.array([2])}, opt='update')  # thread in error
+    # if ESTIMATION:
+    try:
+        main_loop()
+    except RDS.ROBOT_NOT_ON_GROUND:
+        cprint("ROBOT IS NOT ON THE GROUND!", 'red')
+        MM.THREAD_STATE.set({'estimation': np.array([3])}, opt='update')  # robot not on ground
+    except RDS.THREAD_STOP:
+        cprint("THREAD STOPPED PEACEFULLY!", 'light_grey')
+        MM.THREAD_STATE.set({'estimation': np.array([0])}, opt='update')  # thread is stopped
+    except (Exception, KeyboardInterrupt) as error:
+        traceback.print_exc()
+        cprint("THREAD IN ERROR! TERMINATE NOW!", 'red')
+        MM.THREAD_STATE.set({'estimation': np.array([2])}, opt='update')  # thread in error

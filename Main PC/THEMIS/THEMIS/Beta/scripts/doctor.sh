@@ -6,28 +6,17 @@ __copyright__ = "Copyright 2025 Westwood Robotics Corporation"
 __date__      = "April 9, 2025"
 __update__    = "February 25, 2026"
 __project__   = "AOS"
-__version__   = "0.2.4"
+__version__   = "0.2.6"
 __status__    = "Production"
 COMMENT
+
+source $HOME/THEMIS/THEMIS/Beta/settings.conf
 
 if [[ "$1" == "-v" || "$1" == "-verbose" ]]; then
     HIDE_LOG=false
 else
     HIDE_LOG=true
 fi
-
-# ==========================================
-#                 WARNING:
-# IF YOU UPLOAD THIS SCRIPT TO THE ROBOT
-# AND WANNA RUNNING THIS SCRIPTS STANDALONE
-# MAKE SURE COMMENT OUT BELOW SERVER IPs
-# AND REPLACE THEM WITH YOUR CURRENT IPs
-# =========================================
-        NUC_IP="192.168.0.11"
-        BODY_IP="192.168.0.13"
-        HEAD_IP="192.168.0.12"
-# ==========================================
-
 
 echo '$$$$$$ ***** v0.2.4 START SYSTEM HEALTH CHECK ****** $$$$$$$'
 echo ''
@@ -139,8 +128,13 @@ echo -e "NUC  ROS_DOMAIN_ID: ${CYAN}${NUC_DOMAIN:-NOT FOUND}${NC}"
 echo -e "HEAD ROS_DOMAIN_ID: ${CYAN}${HEAD_DOMAIN:-NOT FOUND}${NC}"
 echo -e "BODY ROS_DOMAIN_ID: ${CYAN}${BODY_DOMAIN:-NOT FOUND}${NC}"
 
+#if NUC_DOMAIN is "001", this will convert it to 1, so that the comparison can be done correctly
+[ -n "$NUC_DOMAIN" ] && NUC_DOMAIN=$((10#$NUC_DOMAIN))
+[ -n "$HEAD_DOMAIN" ] && HEAD_DOMAIN=$((10#$HEAD_DOMAIN))
+[ -n "$BODY_DOMAIN" ] && BODY_DOMAIN=$((10#$BODY_DOMAIN))
+
 # Consistency check
-if [ "$NUC_DOMAIN" = "$HEAD_DOMAIN" ] && [ "$HEAD_DOMAIN" = "$BODY_DOMAIN" ]; then
+if [ -n "$NUC_DOMAIN" ] && [ "$NUC_DOMAIN" -eq "$HEAD_DOMAIN" ] 2>/dev/null && [ "$HEAD_DOMAIN" -eq "$BODY_DOMAIN" ] 2>/dev/null; then
     echo -e "${GREEN}✅ ROS_DOMAIN_ID is consistent across all machines${NC}"
 else
     echo -e "${RED}❌ ROS_DOMAIN_ID mismatch! Please check .bashrc on each machine${NC}"
@@ -210,18 +204,18 @@ fi
 
 
 # --- 3. SLAM Localization (Remote Body + Local Topic) ---
-# STATE=$(check_remote_state "$BODY_USER_HOST" "slam_localization.service" "$BODY_PASS")
-# if [ "$STATE" = "failed/inactive" ]; then
-#     echo -e "${RED}❌ slam_localization.service failed!${NC}"
-#     if [ "$HIDE_LOG" = false ]; then
-#        show_remote_logs "$BODY_USER_HOST" "slam_localization.service" "$BODY_PASS"
-#     fi
-# else
-#     TOPIC_DATA=$(timeout 5 ros2 topic echo $robot_pose_topic --once 2>/dev/null)
-#     if ! output_from_topic_and_service "$TOPIC_DATA" "slam_localization.service" "$robot_pose_topic" "$STATE" && [ "$HIDE_LOG" = false ]; then
-#         show_remote_logs "$BODY_USER_HOST" "slam_localization.service" "$BODY_PASS"
-#     fi
-# fi
+STATE=$(check_remote_state "$BODY_USER_HOST" "slam_localization.service" "$BODY_PASS")
+if [ "$STATE" = "failed/inactive" ]; then
+    echo -e "${RED}❌ slam_localization.service failed!${NC}"
+    if [ "$HIDE_LOG" = false ]; then
+       show_remote_logs "$BODY_USER_HOST" "slam_localization.service" "$BODY_PASS"
+    fi
+else
+    TOPIC_DATA=$(timeout 5 ros2 topic echo $robot_pose_topic --once 2>/dev/null)
+    if ! output_from_topic_and_service "$TOPIC_DATA" "slam_localization.service" "$robot_pose_topic" "$STATE" && [ "$HIDE_LOG" = false ]; then
+        show_remote_logs "$BODY_USER_HOST" "slam_localization.service" "$BODY_PASS"
+    fi
+fi
 
 
 # --- 4. Auto Navigation (Remote Head + Local Topic) ---
@@ -239,17 +233,17 @@ else
  fi
 
 # --- 5. APF State (Remote He ad + Local Node Info) ---
-# STATE=$(check_remote_state "$HEAD_USER_HOST" "apf.service" "$HEAD_PASS")
-# if [ "$STATE" = "failed/inactive" ]; then
-#     echo -e "${RED}❌ apf.service failed!${NC}"
-#     if [ "$HIDE_LOG" = false ]; then
-#        show_remote_logs "$HEAD_USER_HOST" "apf.service" "$HEAD_PASS"
-#     fi
-# elif ! ros2 node info $apf_node > /dev/null 2>&1; then
-#    echo -e "${YELLOW}⚠️ apf.service: $STATE, but ROS2 node [$apf_node] not found!${NC}"
-# else
-#     echo -e "${GREEN}✅ apf.service: $STATE${NC}"
-# fi
+STATE=$(check_remote_state "$HEAD_USER_HOST" "apf.service" "$HEAD_PASS")
+if [ "$STATE" = "failed/inactive" ]; then
+    echo -e "${RED}❌ apf.service failed!${NC}"
+    if [ "$HIDE_LOG" = false ]; then
+       show_remote_logs "$HEAD_USER_HOST" "apf.service" "$HEAD_PASS"
+    fi
+elif ! ros2 node info $apf_node > /dev/null 2>&1; then
+   echo -e "${YELLOW}⚠️ apf.service: $STATE, but ROS2 node [$apf_node] not found!${NC}"
+else
+    echo -e "${GREEN}✅ apf.service: $STATE${NC}"
+fi
 
 # --- 6. ZED2i Camera (Remote Head + Local Topic) ---
 STATE=$(check_remote_state "$HEAD_USER_HOST" "zed_camera.service" "$HEAD_PASS")
@@ -305,16 +299,27 @@ else
 fi
 
 # --- 10. Point Cut (Remote Body + Local Node Info) ---
-# STATE=$(check_remote_state "$BODY_USER_HOST" "point_cut.service" "$BODY_PASS")
-# if [ "$STATE" = "failed/inactive" ]; then
-#     echo -e "${RED}❌ point_cut.service failed!${NC}"
-#     if [ "$HIDE_LOG" = false ]; then
-#        show_remote_logs "$BODY_USER_HOST" "point_cut.service" "$BODY_PASS"
-#     fi
-# elif ! ros2 node info $point_cut_node > /dev/null 2>&1; then
-#    echo -e "${YELLOW}⚠️ point_cut: $STATE, but node [$point_cut_node] not found!${NC}"
-# else
-#     echo -e "${GREEN}✅ point_cut.service: $STATE${NC}"
-# fi
+STATE=$(check_remote_state "$BODY_USER_HOST" "point_cut.service" "$BODY_PASS")
+if [ "$STATE" = "failed/inactive" ]; then
+    echo -e "${RED}❌ point_cut.service failed!${NC}"
+    if [ "$HIDE_LOG" = false ]; then
+       show_remote_logs "$BODY_USER_HOST" "point_cut.service" "$BODY_PASS"
+    fi
+elif ! ros2 node info $point_cut_node > /dev/null 2>&1; then
+   echo -e "${YELLOW}⚠️ point_cut: $STATE, but node [$point_cut_node] not found!${NC}"
+else
+    echo -e "${GREEN}✅ point_cut.service: $STATE${NC}"
+fi
+
+# --- 11. Check TF transform ---
+LOGS=$(timeout 3s ros2 run tf2_ros tf2_echo map zed2i_left_camera_optical_frame 2>&1)
+
+ echo "$LOGS"
+
+ if echo -e "$LOGS" | grep -q "At time"; then
+    echo -e "${GREEN}✅ TF transform detected${NC}"
+else
+    echo -e "${RED}❌ TF transform not detected${NC}"
+fi
 
 echo -e "\n${YELLOW}--- Health Check Finished ---${NC}"

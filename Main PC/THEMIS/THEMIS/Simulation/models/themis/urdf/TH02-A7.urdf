@@ -1093,7 +1093,7 @@
     name="LOWERWRIST_R">
     <inertial>
       <origin
-        xyz="0 2.42E-06 0.00010824"
+        xyz="0.4.02E-06 0.00010824"
         rpy="0 0 0" />
       <mass
         value="0.42" />

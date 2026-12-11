@@ -1,0 +1,13 @@
+[Unit]
+Description=nvidia body Startup Setup
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=nvidia
+WorkingDirectory=/home/nvidia
+ExecStart=/home/nvidia/THEMIS/THEMIS/scripts/startup.sh
+RemainAfterExit=True
+
+[Install]
+WantedBy=multi-user.target    

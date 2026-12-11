@@ -3,9 +3,9 @@ __author__    = "Westwood Robotics Corporation"
 __email__     = "data@westwoodrobotics.io"
 __copyright__ = "Copyright 2026 Westwood Robotics Corporation"
 __date__      = "November 5, 2023"
-__update__    = "August 25, 2025"
+__update__    = "September 11, 2026"
 __project__   = "AOS"
-__version__   = "0.2.4"
+__version__   = "0.4.0"
 __status__    = "Production"
 
 '''
@@ -30,44 +30,70 @@ class BearControlManager(object):
         # THEMIS BEAR chain
         self.chain = chain
 
-        # BEAR serial port
+        # chain info
         self.bear_baudrate = BEAR_BAUDRATE
         if self.chain == CHAIN_LEG_R:
-            self.bear_port    = LEG_R_BEAR_PORT
-            self.bear_id_list = LEG_R_BEAR_ID_LIST
+            self.chain_name = 'bear_right_leg'
+            self.chain_string = 'Right Leg'
+            self.chain_id  = +1
+            self.bear_port = LEG_R_BEAR_PORT
+            self.bear_list = LEG_R_BEAR_ID_LIST
             self.read_write_frequency = 1000
             self.bear_reenable_id_list = [BEAR_ANKLE_IN_R, BEAR_ANKLE_OUT_R]
+            self.shm_joint_command = MM.RIGHT_LEG_JOINT_COMMAND
+            self.shm_joint_state = MM.RIGHT_LEG_JOINT_STATE
+            self.shm_bear_state = MM.RIGHT_LEG_BEAR_STATE
         elif self.chain == CHAIN_LEG_L:
-            self.bear_port    = LEG_L_BEAR_PORT
-            self.bear_id_list = LEG_L_BEAR_ID_LIST
+            self.chain_name = 'bear_left_leg'
+            self.chain_string = 'Left Leg'
+            self.chain_id  = -1
+            self.bear_port = LEG_L_BEAR_PORT
+            self.bear_list = LEG_L_BEAR_ID_LIST
             self.read_write_frequency = 1000
             self.bear_reenable_id_list = [BEAR_ANKLE_IN_L, BEAR_ANKLE_OUT_L]
+            self.shm_joint_command = MM.LEFT_LEG_JOINT_COMMAND
+            self.shm_joint_state = MM.LEFT_LEG_JOINT_STATE
+            self.shm_bear_state = MM.LEFT_LEG_BEAR_STATE
         elif self.chain == CHAIN_ARM_R:
-            self.bear_port    = ARM_R_BEAR_PORT
-            self.bear_id_list = ARM_R_BEAR_ID_LIST
-            self.read_write_frequency = 500
+            self.chain_name = 'bear_right_arm'
+            self.chain_string = 'Right Arm'
+            self.chain_id  = +2
+            self.bear_port = ARM_R_BEAR_PORT
+            self.bear_list = ARM_R_BEAR_ID_LIST
+            self.read_write_frequency = 800
             self.bear_reenable_id_list = list(ARM_R_BEAR_ID_LIST)
+            self.shm_joint_command = MM.RIGHT_ARM_JOINT_COMMAND
+            self.shm_joint_state = MM.RIGHT_ARM_JOINT_STATE
+            self.shm_bear_state = MM.RIGHT_ARM_BEAR_STATE
         elif self.chain == CHAIN_ARM_L:
-            self.bear_port    = ARM_L_BEAR_PORT
-            self.bear_id_list = ARM_L_BEAR_ID_LIST
-            self.read_write_frequency = 500
+            self.chain_name = 'bear_left_arm'
+            self.chain_string = 'Left Arm'
+            self.chain_id  = -2
+            self.bear_port = ARM_L_BEAR_PORT
+            self.bear_list = ARM_L_BEAR_ID_LIST
+            self.read_write_frequency = 800
             self.bear_reenable_id_list = list(ARM_L_BEAR_ID_LIST)
+            self.shm_joint_command = MM.LEFT_ARM_JOINT_COMMAND
+            self.shm_joint_state = MM.LEFT_ARM_JOINT_STATE
+            self.shm_bear_state = MM.LEFT_ARM_BEAR_STATE
         elif self.chain == CHAIN_HEAD:
-            self.bear_port    = HEAD_BEAR_PORT
-            self.bear_id_list = HEAD_BEAR_ID_LIST
+            self.chain_name = 'bear_head'
+            self.chain_string = 'Head'
+            self.chain_id  = 0
+            self.bear_port = HEAD_BEAR_PORT
+            self.bear_list = HEAD_BEAR_ID_LIST
             self.read_write_frequency = 100
             self.bear_reenable_id_list = list(HEAD_BEAR_ID_LIST)
+            self.shm_joint_command = MM.HEAD_JOINT_COMMAND
+            self.shm_joint_state = MM.HEAD_JOINT_STATE
+            self.shm_bear_state = MM.HEAD_BEAR_STATE
 
         # BEAR manager
         self.bam = bear_actuator_manager.BearActuatorManager(port=self.bear_port, baudrate=self.bear_baudrate)
 
         # BEAR data
-        self.bear_num       = len(self.bear_id_list)
+        self.bear_num       = len(self.bear_list)
         self.bear_num_range = range(self.bear_num)
-
-        self.bear_positions  = np.array([0.] * self.bear_num)
-        self.bear_velocities = np.array([0.] * self.bear_num)
-        self.bear_currents   = np.array([0.] * self.bear_num)
 
         self.bear_temperatures = np.array([0.] * self.bear_num)
         self.bear_voltages     = np.array([0.] * self.bear_num)
@@ -80,14 +106,24 @@ class BearControlManager(object):
                                                                           # 6 bit： Initialization
                                                                           # 7 bit： Offline
 
-        self.bear_currents_compensation = np.array([0.] * self.bear_num)  # friction compensation based on velocity
-        self.bear_compensated_currents  = np.array([0.] * self.bear_num)
-
-        self.bear_operating_modes = np.array([self.bam.operating_mode['torque']] * self.bear_num)
-        self.bear_enable_statuses = np.array([self.bam.enable_status['disable']] * self.bear_num)
+        self.bear_operating_modes = np.array([-99] * self.bear_num)
+        self.bear_enable_statuses = np.array([-99] * self.bear_num)
 
         self.bear_proportional_gains = np.array([0.] * self.bear_num)
         self.bear_derivative_gains   = np.array([0.] * self.bear_num)
+
+        self.bear_positions  = np.array([0.] * self.bear_num)
+        self.bear_velocities = np.array([0.] * self.bear_num)
+        self.bear_currents   = np.array([0.] * self.bear_num)
+
+        self.joint_positions  = np.array([0.] * self.bear_num)
+        self.joint_velocities = np.array([0.] * self.bear_num)
+        self.joint_torques    = np.array([0.] * self.bear_num)
+
+        self.idxes_position = np.arange(self.bear_num * 0, self.bear_num * 1)
+        self.idxes_velocity = np.arange(self.bear_num * 1, self.bear_num * 2)
+        self.idxes_torque   = np.arange(self.bear_num * 2, self.bear_num * 3)
+        self.idxes_current  = np.arange(self.bear_num * 2, self.bear_num * 3)
 
         self.enable_error_count     = 0
         self.enable_error_threshold = 10
@@ -98,27 +134,33 @@ class BearControlManager(object):
         self.check_enable_status            = False
         self.update_temperature_and_voltage = False
 
-        # initialization
+    def initialize(self):
+        """
+        Initialization
+        """
+        self.shm_joint_command.set(opt='default')
         self.check_bear()
         self.setup_config()
-        self.set_enable_status(values=self.bear_enable_statuses)
-        self.set_operating_mode(values=self.bear_operating_modes)
+        self.set_enable_status(values=np.array([self.bam.enable_status['disable']] * self.bear_num))
+        self.set_operating_mode(values=np.array([self.bam.operating_mode['torque']] * self.bear_num))
 
     def check_bear(self):
         """
         Ping all BEARs
         """
         # ping
-        for idx, bear_id in enumerate(self.bear_id_list):
+        print()
+        for idx, bear in enumerate(self.bear_list):
             trial = 0
-            print("Pinging BEAR %02d ..." % bear_id)
+            print("Pinging BEAR %02d ..." % bear)
             while self.bear_errors[idx] >> 7 & 1:
-                ping_info = self.bam.ping([bear_id])
+                ping_info = self.bam.ping([bear])
                 if ping_info[0][0] is not None:
                     self.bear_errors[idx] = ping_info[0][1] & 0b01111111
-                    print("Pinging BEAR %02d Succeed." % bear_id)
+                    # print("\033[1A", end="\x1b[2K")
+                    cprint("Pinging BEAR %02d Succeed." % bear, 'green')
                     if self.bear_errors[idx] > 0:
-                        cprint(("BEAR %02d ERROR: " + self.bam.decode_error(ping_info[0][1])) % bear_id, 'red')
+                        cprint("BEAR %02d ERROR: " % bear + self.bam.decode_error(ping_info[0][1]), 'red')
                         if ping_info[0][1] == 130:  # overheat only
                             break
                         elif ping_info[0][1] >> 3 & 1:
@@ -127,9 +169,9 @@ class BearControlManager(object):
                         else:
                             cprint("Try Clearing Error...", 'yellow')
                             for _ in range(6):
-                                self.bam.set_enable_status([bear_id], 'disable')
+                                self.bam.set_enable_status([bear], 'disable')
                                 time.sleep(0.1)
-                                ping_info = self.bam.ping([bear_id])
+                                ping_info = self.bam.ping([bear])
                                 time.sleep(0.1)
                                 if ping_info[0][1] == 128:
                                     self.bear_errors[idx] = 0
@@ -137,15 +179,15 @@ class BearControlManager(object):
                                     break
                             if ping_info[0][1] != 128:  # still ERROR!!!
                                 cprint("Clearing Error Failed!", 'red')
-                                cprint(("BEAR %02d ERROR: " + self.bam.decode_error(ping_info[0][1])) % bear_id, 'red')
+                                cprint("BEAR %02d ERROR: " % bear + self.bam.decode_error(ping_info[0][1]), 'red')
                                 self.bear_errors[idx] = ping_info[0][1] & 0b01111111
                 else:
                     trial += 1
                     if trial == 2:
-                        cprint("Pinging BEAR %02d Failed. Retrying ..." % bear_id, 'yellow')
+                        cprint("Pinging BEAR %02d Failed. Retrying ..." % bear, 'yellow')
                     elif trial >= 6:
-                        cprint("Pinging BEAR %02d Failed." % bear_id, 'red')
-                        cprint(("BEAR %02d ERROR: OFFLINE") % bear_id, 'red')
+                        cprint("Pinging BEAR %02d Failed." % bear, 'red')
+                        cprint("BEAR %02d ERROR: OFFLINE" % bear, 'red')
                         break
                     time.sleep(0.1)
             print()
@@ -153,10 +195,9 @@ class BearControlManager(object):
 
         self.set_states()
 
-        # skip overheat error
         val = 0
         for idx in range(self.bear_num):
-            val += self.bear_errors[idx] & 0b11111101
+            val += self.bear_errors[idx] & 0b11111101  # skip overheat error
 
         if val != 0:
             # error_sum = 0
@@ -165,7 +206,7 @@ class BearControlManager(object):
             #     error_sum = error_sum << 8 | error[idx]
             #     error_str += "{0:08b} ".format(error[idx])
             # cprint("BEAR IN ERROR! " + "ERROR CODE: " + str(error_sum) + " (" + error_str[:-1] + ")", 'red')
-            # MM.THREAD_STATE.set({chain_name: np.array([error_sum])}, opt='update')  # BEAR in error
+            # MM.THREAD_STATE.set({bcm.chain_name: np.array([error_sum])}, opt='update')  # BEAR in error
             # exit()
             raise RDS.BEAR_ERROR
 
@@ -186,8 +227,8 @@ class BearControlManager(object):
             elif target == 'id':
                 bear_pid_target = BEAR_ID_PID
 
-            bear_list       = self.bear_id_list
-            bear_pid_list   = [BEAR[bear_pid_target][bear_id] for bear_id in bear_list]
+            bear_list       = self.bear_list
+            bear_pid_list   = [BEAR[bear_pid_target][bear] for bear in bear_list]
             bear_check_list = [False] * len(bear_list)
             while bear_list != []:
                 self.bam.set_pid(bear_list, target, bear_pid_list)
@@ -210,8 +251,8 @@ class BearControlManager(object):
             elif target == 'temperature':
                 bear_limit_target = BEAR_TEMPERATURE_LIMIT
 
-            bear_list       = self.bear_id_list
-            bear_limit_list = [BEAR[bear_limit_target][bear_id] for bear_id in bear_list]
+            bear_list       = self.bear_list
+            bear_limit_list = [BEAR[bear_limit_target][bear] for bear in bear_list]
             bear_check_list = [False] * len(bear_list)
             while bear_list != []:
                 self.bam.set_limit(bear_list, target, bear_limit_list)
@@ -229,30 +270,21 @@ class BearControlManager(object):
 
     def read_write_bear(self, positions, velocities, torques, p_gains, d_gains):
         """
-        Get joint states and set joint commands
+        Get joint states and set motor commands
         """
-        if self.chain == CHAIN_LEG_R:
-            pos_data = KIN.joint2motor(0, +1, 0, positions)
-            vel_data = KIN.joint2motor(0, +1, 1, velocities)
-            cur_data = KIN.joint2motor(0, +1, 2, torques) + self.bear_currents_compensation
-        elif self.chain == CHAIN_LEG_L:
-            pos_data = KIN.joint2motor(0, -1, 0, positions)
-            vel_data = KIN.joint2motor(0, -1, 1, velocities)
-            cur_data = KIN.joint2motor(0, -1, 2, torques) + self.bear_currents_compensation
-        elif self.chain == CHAIN_ARM_R:
-            pos_data = KIN.joint2motor(0, +2, 0, positions)
-            vel_data = KIN.joint2motor(0, +2, 1, velocities)
-            cur_data = KIN.joint2motor(0, +2, 2, torques) + self.bear_currents_compensation
-        elif self.chain == CHAIN_ARM_L:
-            pos_data = KIN.joint2motor(0, -2, 0, positions)
-            vel_data = KIN.joint2motor(0, -2, 1, velocities)
-            cur_data = KIN.joint2motor(0, -2, 2, torques) + self.bear_currents_compensation
-        elif self.chain == CHAIN_HEAD:
-            pos_data = KIN.joint2motor(0, 0, 0, positions)
-            vel_data = KIN.joint2motor(0, 0, 1, velocities)
-            cur_data = KIN.joint2motor(0, 0, 2, torques) + self.bear_currents_compensation
+        qp, mg = KIN.motor_joint_map(0, self.chain_id, np.array([3., 2.]),
+                                     np.hstack((self.bear_positions, self.bear_velocities, self.bear_currents)),
+                                     np.hstack((positions, velocities, torques)))
+        self.joint_positions  = qp[self.idxes_position]
+        self.joint_velocities = qp[self.idxes_velocity]
+        self.joint_torques    = qp[self.idxes_torque]
+
+        # for idx, bear in enumerate(self.bear_list):
+        #     jdx = idx + 12
+        #     mg[jdx] += KIN.motor_friction_compensation(self.bear_velocities[idx], BEAR_COULOMB_FRICTION[bear], 0.01, BEAR_VISCOUS_COEFFICIENT[bear])
+
         write_name_list = ['goal_position', 'goal_velocity', 'goal_iq']
-        write_data_list = [[pos_data[idx], vel_data[idx], cur_data[idx]] for idx in self.bear_num_range]
+        write_data_list = [[mg[self.idxes_position][idx], mg[self.idxes_velocity][idx], mg[self.idxes_current][idx]] for idx in self.bear_num_range]
 
         read_name_list = ['present_position', 'present_velocity', 'present_iq']
         if self.check_enable_status:
@@ -261,48 +293,43 @@ class BearControlManager(object):
             read_name_list += ['winding_temperature', 'input_voltage']
 
         try:
-            for idx, bear_id in enumerate(self.bear_id_list):
-                # self.bam.single_write(bear_id, ['p_gain_force', 'd_gain_force'], [p_gains[idx], d_gains[idx]])
+            for idx, bear in enumerate(self.bear_list):
+                # self.bam.single_write(bear, ['p_gain_force', 'd_gain_force'], [p_gains[idx], d_gains[idx]])
 
                 con1 = abs(self.bear_proportional_gains[idx] - p_gains[idx]) > 0.01
                 con2 = abs(self.bear_derivative_gains[idx]   - d_gains[idx]) > 0.01
 
                 if con1 and con2:
-                    self.bam.single_write(bear_id, ['p_gain_force', 'd_gain_force'], [p_gains[idx], d_gains[idx]])
+                    self.bam.single_write(bear, ['p_gain_force', 'd_gain_force'], [p_gains[idx], d_gains[idx]])
                     self.bear_proportional_gains[idx] = p_gains[idx]
                     self.bear_derivative_gains[idx]   = d_gains[idx]
                 elif con1:
-                    self.bam.single_write(bear_id, ['p_gain_force'], [p_gains[idx]])
+                    self.bam.single_write(bear, ['p_gain_force'], [p_gains[idx]])
                     self.bear_proportional_gains[idx] = p_gains[idx]
                 elif con2:
-                    self.bam.single_write(bear_id, ['d_gain_force'], [d_gains[idx]])
+                    self.bam.single_write(bear, ['d_gain_force'], [d_gains[idx]])
                     self.bear_derivative_gains[idx] = d_gains[idx]
 
-            data, error = self.bam.bulk_read_write_stat(self.bear_id_list, read_name_list, write_name_list, write_data_list)
-            for idx, bear_id in enumerate(self.bear_id_list):
+            data, error = self.bam.bulk_read_write_stat(self.bear_list, read_name_list, write_name_list, write_data_list)
+            for idx in self.bear_num_range:
                 self.bear_positions[idx]  = MF.exp_filter(self.bear_positions[idx],  data[idx][0], 0.1)
                 self.bear_velocities[idx] = MF.exp_filter(self.bear_velocities[idx], data[idx][1], 0.9)
                 self.bear_currents[idx]   = MF.exp_filter(self.bear_currents[idx],   data[idx][2], 0.1)
-
-                # self.bear_currents_compensation[idx] = np.sign(self.bear_velocities[idx]) * MF.exp_interp(np.abs(self.bear_velocities[idx]), np.array([0.1, 0.5]), np.array([0.0, BEAR[BEAR_IQ_COMPENSATION][bear_id]]), 2)
-                # self.bear_compensated_currents[idx]  = self.bear_currents[idx] - self.bear_currents_compensation[idx]
-                self.bear_compensated_currents[idx]  = self.bear_currents[idx]
-                
-                self.bear_errors[idx] = MF.exp_filter(self.bear_errors[idx], error[idx] & 0b01111111, 0.0)
+                self.bear_errors[idx]     = error[idx] & 0b01111111
 
             # check BEAR enable status
             if self.check_enable_status:
                 enable_error = False
                 estop = False
-                for idx, bear_id in enumerate(self.bear_id_list):
+                for idx, bear in enumerate(self.bear_list):
                     if data[idx][3] is not None and data[idx][3] != self.bear_enable_statuses[idx]:
-                        if bear_id in self.bear_reenable_id_list and data[idx][3] == 0 and self.bear_enable_statuses[idx] == 1:
-                            cprint("BEAR %02d ENABLE STATUS ERROR!!! " % bear_id + "Detected Enable Status: %d " % data[idx][3] + "Enable again!", 'yellow')
-                            self.bam.single_write(bear_id, ['torque_enable'], [1])
+                        if bear in self.bear_reenable_id_list and data[idx][3] == 0 and self.bear_enable_statuses[idx] == 1:
+                            cprint("BEAR %02d ENABLE STATUS ERROR!!! " % bear + "Detected Enable Status: %d " % data[idx][3] + "Enable again!", 'yellow')
+                            self.bam.single_write(bear, ['torque_enable'], [1])
                         else:
-                            cprint("BEAR %02d ENABLE STATUS ERROR!!! " % bear_id + "Detected Enable Status: %d" % data[idx][3], 'yellow')
+                            cprint("BEAR %02d ENABLE STATUS ERROR!!! " % bear + "Detected Enable Status: %d" % data[idx][3], 'yellow')
                             enable_error = True
-                            # print(bear_id, data[idx][3])
+                            # print(bear, data[idx][3])
                             if data[idx][3] == 3:
                                 estop = True
                         break
@@ -317,13 +344,13 @@ class BearControlManager(object):
 
             # update temperature and voltage
             elif self.update_temperature_and_voltage:
-                for idx, bear_id in enumerate(self.bear_id_list):
+                for idx, bear in enumerate(self.bear_list):
                     self.bear_temperatures[idx] = data[idx][len(read_name_list)-2]
                     self.bear_voltages[idx]     = data[idx][len(read_name_list)-1]
                     if self.bear_temperatures[idx] > 75:
-                        cprint("BEAR %02d HIGH TERPERATURE!!! " % bear_id + "Detected Temperature: {:.2f}°C".format(self.bear_temperatures[idx]), 'yellow')
+                        cprint("BEAR %02d HIGH TERPERATURE!!! " % bear + "Detected Temperature: {:.2f}°C".format(self.bear_temperatures[idx]), 'yellow')
                     if self.bear_voltages[idx] < 24:
-                        cprint("BEAR %02d LOW VOLTAGE!!! " % bear_id + "Detected Voltage: {:.2f}V".format(self.bear_voltages[idx]), 'yellow')
+                        cprint("BEAR %02d LOW VOLTAGE!!! " % bear + "Detected Voltage: {:.2f}V".format(self.bear_voltages[idx]), 'yellow')
                 # self.update_temperature_and_voltage = False
             
             self.set_states()
@@ -352,75 +379,27 @@ class BearControlManager(object):
         """
         Set BEAR and joint states to shared memory
         """
-        if self.chain == CHAIN_LEG_R:
-            bear_data = {'bear_positions':    self.bear_positions,
-                         'bear_velocities':   self.bear_velocities,
-                         'bear_currents':     self.bear_currents,
-                         'bear_temperatures': self.bear_temperatures,
-                         'bear_voltages':     self.bear_voltages,
-                         'bear_errors':       self.bear_errors}
-            MM.RIGHT_LEG_BEAR_STATE.set(bear_data)
-            joint_data = {'joint_positions':  KIN.motor2joint(0, +1, 0, self.bear_positions),
-                          'joint_velocities': KIN.motor2joint(0, +1, 1, self.bear_velocities),
-                          'joint_torques':    KIN.motor2joint(0, +1, 2, self.bear_compensated_currents)}
-            MM.RIGHT_LEG_JOINT_STATE.set(joint_data)
-        elif self.chain == CHAIN_LEG_L:
-            bear_data = {'bear_positions':    self.bear_positions,
-                         'bear_velocities':   self.bear_velocities,
-                         'bear_currents':     self.bear_currents,
-                         'bear_temperatures': self.bear_temperatures,
-                         'bear_voltages':     self.bear_voltages,
-                         'bear_errors':       self.bear_errors}
-            MM.LEFT_LEG_BEAR_STATE.set(bear_data)
-            joint_data = {'joint_positions':  KIN.motor2joint(0, -1, 0, self.bear_positions),
-                          'joint_velocities': KIN.motor2joint(0, -1, 1, self.bear_velocities),
-                          'joint_torques':    KIN.motor2joint(0, -1, 2, self.bear_compensated_currents)}
-            MM.LEFT_LEG_JOINT_STATE.set(joint_data)
-        elif self.chain == CHAIN_ARM_R:
-            bear_data = {'bear_positions':    self.bear_positions,
-                         'bear_velocities':   self.bear_velocities,
-                         'bear_currents':     self.bear_currents,
-                         'bear_temperatures': self.bear_temperatures,
-                         'bear_voltages':     self.bear_voltages,
-                         'bear_errors':       self.bear_errors}
-            MM.RIGHT_ARM_BEAR_STATE.set(bear_data)
-            joint_data = {'joint_positions':  KIN.motor2joint(0, +2, 0, self.bear_positions),
-                          'joint_velocities': KIN.motor2joint(0, +2, 1, self.bear_velocities),
-                          'joint_torques':    KIN.motor2joint(0, +2, 2, self.bear_compensated_currents)}
-            MM.RIGHT_ARM_JOINT_STATE.set(joint_data)
-        elif self.chain == CHAIN_ARM_L:
-            bear_data = {'bear_positions':    self.bear_positions,
-                         'bear_velocities':   self.bear_velocities,
-                         'bear_currents':     self.bear_currents,
-                         'bear_temperatures': self.bear_temperatures,
-                         'bear_voltages':     self.bear_voltages,
-                         'bear_errors':       self.bear_errors}
-            MM.LEFT_ARM_BEAR_STATE.set(bear_data)
-            joint_data = {'joint_positions':  KIN.motor2joint(0, -2, 0, self.bear_positions),
-                          'joint_velocities': KIN.motor2joint(0, -2, 1, self.bear_velocities),
-                          'joint_torques':    KIN.motor2joint(0, -2, 2, self.bear_compensated_currents)}
-            MM.LEFT_ARM_JOINT_STATE.set(joint_data)
-        elif self.chain == CHAIN_HEAD:
-            bear_data = {'bear_positions':    self.bear_positions,
-                         'bear_velocities':   self.bear_velocities,
-                         'bear_currents':     self.bear_currents,
-                         'bear_temperatures': self.bear_temperatures,
-                         'bear_voltages':     self.bear_voltages,
-                         'bear_errors':       self.bear_errors}
-            MM.HEAD_BEAR_STATE.set(bear_data)
-            joint_data = {'joint_positions':  KIN.motor2joint(0, 0, 0, self.bear_positions),
-                          'joint_velocities': KIN.motor2joint(0, 0, 1, self.bear_velocities),
-                          'joint_torques':    KIN.motor2joint(0, 0, 2, self.bear_compensated_currents)}
-            MM.HEAD_JOINT_STATE.set(joint_data)
+        bear_data = {'bear_positions':    self.bear_positions,
+                     'bear_velocities':   self.bear_velocities,
+                     'bear_currents':     self.bear_currents,
+                     'bear_temperatures': self.bear_temperatures,
+                     'bear_voltages':     self.bear_voltages,
+                     'bear_errors':       self.bear_errors}
+        joint_data = {'joint_positions':  self.joint_positions,
+                      'joint_velocities': self.joint_velocities,
+                      'joint_torques':    self.joint_torques}
+        self.shm_bear_state.set(bear_data)
+        self.shm_joint_state.set(joint_data)
 
     def set_enable_status(self, values):
         """
         Set BEAR enable status
         """
         if (self.bear_enable_statuses != values).any():
+            values = [int(values[idx]) for idx in self.bear_num_range]
             try:
-                bear_list        = self.bear_id_list
-                bear_enable_list = [[int(values[idx])] for idx in self.bear_num_range]
+                bear_list        = self.bear_list
+                bear_enable_list = [[values[idx]] for idx in self.bear_num_range]
                 bear_check_list  = [False] * len(bear_list)
                 while bear_list != []:
                     self.bam.bulk_write_stat(bear_list, ['torque_enable'], bear_enable_list)
@@ -441,9 +420,9 @@ class BearControlManager(object):
                     bear_check_list  = [False] * len(bear_list)
                     
                 self.bear_enable_statuses = np.array(values)
-                print("Setting Enable Status Succeed. Current Enable Status:" + str(self.bear_enable_statuses), end='\n\n')
+                print("Setting Enable Status Succeed. Current Enable Status:", self.bear_enable_statuses, end='\n\n')
             except:
-                print("Setting Enable Status Failed. Current Enable Status:"+ str(self.bear_enable_statuses), end='\n\n')
+                print("Setting Enable Status Failed. Current Enable Status:", self.bear_enable_statuses, end='\n\n')
 
     def set_damping_mode(self):
         """
@@ -456,13 +435,14 @@ class BearControlManager(object):
         Set BEAR operating mode
         """
         if (self.bear_operating_modes != values).any():
+            values = [int(values[idx]) for idx in self.bear_num_range]
             try:
-                bear_list       = self.bear_id_list
-                bear_mode_list  = [[int(values[idx])] for idx in self.bear_num_range]
+                bear_list       = self.bear_list
+                bear_mode_list  = [[values[idx]] for idx in self.bear_num_range]
                 bear_check_list = [False] * len(bear_list)
                 while bear_list != []:
-                    for idx, bear_id in enumerate(bear_list):
-                        self.bam.single_write(bear_id, ['mode'], bear_mode_list[idx])
+                    for idx, bear in enumerate(bear_list):
+                        self.bam.single_write(bear, ['mode'], bear_mode_list[idx])
                     time.sleep(0.001)
                     bear_mode_info = self.bam.get_operating_mode(bear_list)
                     if None in bear_mode_info:
@@ -480,18 +460,18 @@ class BearControlManager(object):
                     bear_check_list = [False] * len(bear_list)
                     
                 self.bear_operating_modes = np.array(values)
-                print("Setting Operating Mode Succeed. Current Operating Mode:" + str(self.bear_operating_modes), end='\n\n')
+                print("Setting Operating Mode Succeed. Current Operating Mode:", self.bear_operating_modes, end='\n\n')
             except:
-                print("Setting Operating Mode Failed. Current Operating Mode:" + str(self.bear_operating_modes), end='\n\n')
+                print("Setting Operating Mode Failed. Current Operating Mode:", self.bear_operating_modes, end='\n\n')
 
 
 def main_loop():
     Themis = RDS.RobotDataManager()
 
     read_write_frequency                     = bcm.read_write_frequency
-    check_enable_status_frequency            = 10
-    update_temperature_and_voltage_frequency = 1
-    check_thread_frequency                   = 10
+    check_enable_status_frequency            = 9.99
+    update_temperature_and_voltage_frequency = 1.01
+    check_thread_frequency                   = 10.01
 
     read_write_duration                     = 1. / read_write_frequency
     check_enable_status_duration            = 1. / check_enable_status_frequency
@@ -503,7 +483,8 @@ def main_loop():
     last_update_temperature_and_voltage_time = time.perf_counter()
     last_check_thread_time                   = time.perf_counter()
 
-    loop_duration = read_write_duration
+    loop_duration  = read_write_duration
+    loop_duration2 = loop_duration * 1.5
 
     thread_check = False
 
@@ -516,12 +497,12 @@ def main_loop():
         last_check_thread_elapse = loop_start_time - last_check_thread_time
         if last_check_thread_elapse > check_thread_duration:
             last_check_thread_time = loop_start_time
-            if Themis.thread_issue(thread_name=chain_name):
+            if Themis.thread_issue(thread_name=bcm.chain_name):
                 Themis.stop_threading()
 
         if not thread_check and loop_start_time - t0 > 1.:
             cprint("THREAD IS DOING GREAT!", 'green')
-            MM.THREAD_STATE.set({chain_name: np.array([1])}, opt='update')  # thread is running
+            MM.THREAD_STATE.set({bcm.chain_name: np.array([1])}, opt='update')  # thread is running
             thread_check = True
         
         # check enable status
@@ -537,42 +518,7 @@ def main_loop():
             bcm.update_temperature_and_voltage = True
         
         # read/write BEAR
-        # last_read_write_elapse = loop_start_time - last_read_write_time
-        # if last_read_write_elapse > read_write_duration:
-        #     last_read_write_time = loop_start_time
-            
-        #     if bcm.chain == CHAIN_LEG_R:
-        #         commands = MM.RIGHT_LEG_JOINT_COMMAND.get()
-        #     elif bcm.chain == CHAIN_LEG_L:
-        #         commands = MM.LEFT_LEG_JOINT_COMMAND.get()
-        #     elif bcm.chain == CHAIN_ARM_R:
-        #         commands = MM.RIGHT_ARM_JOINT_COMMAND.get()
-        #     elif bcm.chain == CHAIN_ARM_L:
-        #         commands = MM.LEFT_ARM_JOINT_COMMAND.get()
-        #     elif bcm.chain == CHAIN_HEAD:
-        #         commands = MM.HEAD_JOINT_COMMAND.get()
-
-        #     # need to change mode first before sending command
-        #     bcm.set_operating_mode(values=commands['bear_operating_modes'])
-
-        #     bcm.read_write_bear(positions=commands['goal_joint_positions'], velocities=commands['goal_joint_velocities'], torques=commands['goal_joint_torques'],
-        #                         p_gains=commands['bear_proportional_gains'], d_gains=commands['bear_derivative_gains'])
-
-        #     bcm.set_enable_status(values=commands['bear_enable_statuses'])
-
-        #     if last_read_write_elapse > read_write_duration * 1.5:
-        #         cprint("Delayed " + str(1e3 * (last_read_write_elapse - read_write_duration))[0:5] + " ms", 'yellow')
-
-        if bcm.chain == CHAIN_LEG_R:
-            commands = MM.RIGHT_LEG_JOINT_COMMAND.get()
-        elif bcm.chain == CHAIN_LEG_L:
-            commands = MM.LEFT_LEG_JOINT_COMMAND.get()
-        elif bcm.chain == CHAIN_ARM_R:
-            commands = MM.RIGHT_ARM_JOINT_COMMAND.get()
-        elif bcm.chain == CHAIN_ARM_L:
-            commands = MM.LEFT_ARM_JOINT_COMMAND.get()
-        elif bcm.chain == CHAIN_HEAD:
-            commands = MM.HEAD_JOINT_COMMAND.get()
+        commands = bcm.shm_joint_command.get()
 
         # need to change mode first before sending command
         bcm.set_operating_mode(values=commands['bear_operating_modes'])
@@ -584,8 +530,8 @@ def main_loop():
 
         # check time to ensure the thread stays at a consistent running loop
         loop_elapsed_time = time.perf_counter() - loop_start_time
-        if loop_elapsed_time > loop_duration * 1.5:
-            cprint("Delayed " + str(1e3 * (loop_elapsed_time - loop_duration))[0:5] + " ms", 'yellow')
+        if loop_elapsed_time > loop_duration2:
+            cprint("Delayed %.2f ms" % (1e3 * (loop_elapsed_time - loop_duration)), 'yellow')
         elif loop_elapsed_time < loop_duration:
             # time.sleep(max(0, loop_duration - loop_elapsed_time - 5e-5))
             Themis.delay_time(loop_duration - loop_elapsed_time, sim=False)
@@ -595,52 +541,36 @@ if __name__ == '__main__':
     try:
         chain = input("Communicate right leg (rl) or left leg (ll) or right arm (ra) or left arm (la) or head (h) chain? ")
         if chain == 'rl':
-            chain_name = 'bear_right_leg'
-            MM.RIGHT_LEG_JOINT_COMMAND.set(opt='default')
-            commands = MM.RIGHT_LEG_JOINT_COMMAND.get()
             bcm = BearControlManager(chain=CHAIN_LEG_R)
-            print("====== THEMIS Right Leg BEAR Actuator Communication Thread is running at", bcm.read_write_frequency, "Hz... ======")
         elif chain == 'll':
-            chain_name = 'bear_left_leg'
-            MM.LEFT_LEG_JOINT_COMMAND.set(opt='default')
-            commands = MM.LEFT_LEG_JOINT_COMMAND.get()
             bcm = BearControlManager(chain=CHAIN_LEG_L)
-            print("====== THEMIS Left Leg BEAR Actuator Communication Thread is running at", bcm.read_write_frequency, "Hz... ======")
         elif chain == 'ra':
-            chain_name = 'bear_right_arm'
-            MM.RIGHT_ARM_JOINT_COMMAND.set(opt='default')
-            commands = MM.RIGHT_ARM_JOINT_COMMAND.get()
             bcm = BearControlManager(chain=CHAIN_ARM_R)
-            print("====== THEMIS Right Arm BEAR Actuator Communication Thread is running at", bcm.read_write_frequency, "Hz... ======")
         elif chain == 'la':
-            chain_name = 'bear_left_arm'
-            MM.LEFT_ARM_JOINT_COMMAND.set(opt='default')
-            commands = MM.LEFT_ARM_JOINT_COMMAND.get()
             bcm = BearControlManager(chain=CHAIN_ARM_L)
-            print("====== THEMIS Left Arm BEAR Actuator Communication Thread is running at", bcm.read_write_frequency, "Hz... ======")
         elif chain == 'h':
-            chain_name = 'bear_head'
-            MM.HEAD_JOINT_COMMAND.set(opt='default')
-            commands = MM.HEAD_JOINT_COMMAND.get()
             bcm = BearControlManager(chain=CHAIN_HEAD)
-            print("====== THEMIS Head BEAR Actuator Communication Thread is running at", bcm.read_write_frequency, "Hz... ======")
+        bcm.initialize()
+        print("====== THEMIS", bcm.chain_string, "BEAR Actuator Communication Thread is running at", bcm.read_write_frequency, "Hz... ======")
 
         main_loop()
     except RDS.BEAR_ERROR:
         cprint("BEAR IN ERROR! TERMINATE NOW!", 'red')
-        MM.THREAD_STATE.set({chain_name: np.array([3])}, opt='update')  # BEAR in error
+        MM.THREAD_STATE.set({bcm.chain_name: np.array([3])}, opt='update')  # BEAR in error
     except RDS.BEAR_ESTOP:
         cprint("BEAR IN E-STOP! TERMINATE NOW!", 'red')
-        MM.THREAD_STATE.set({chain_name: np.array([4])}, opt='update')  # BEAR ESTOP
+        MM.THREAD_STATE.set({bcm.chain_name: np.array([4])}, opt='update')  # BEAR ESTOP
     except RDS.THREAD_STOP:
         cprint("THREAD STOPPED PEACEFULLY!", 'light_grey')
-        MM.THREAD_STATE.set({chain_name: np.array([0])}, opt='update')  # thread is stopped
+        MM.THREAD_STATE.set({bcm.chain_name: np.array([0])}, opt='update')  # thread is stopped
     except (Exception, KeyboardInterrupt) as error:
         traceback.print_exc()
         cprint("THREAD IN ERROR! TERMINATE NOW!", 'red')
-        MM.THREAD_STATE.set({chain_name: np.array([2])}, opt='update')  # thread in error
+        MM.THREAD_STATE.set({bcm.chain_name: np.array([2])}, opt='update')  # thread in error
     finally:
         try:
             bcm.set_damping_mode()
+            # if bcm.chain in [CHAIN_ARM_R, CHAIN_ARM_L]:
+            #     bcm.set_enable_status(values=np.array([0, 3, 3, 3, 3, 3, 3]))
         except:
             pass

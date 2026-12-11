@@ -3,9 +3,9 @@ __author__    = "Westwood Robotics Corporation"
 __email__     = "info@westwoodrobotics.io"
 __copyright__ = "Copyright 2026 Westwood Robotics Corporation"
 __date__      = "September 12, 2023"
-__update__    = "August 25, 2025"
+__update__    = "September 11, 2026"
 __project__   = "AOS"
-__version__   = "0.2.4"
+__version__   = "0.4.0"
 __status__    = "Production"
 
 '''
@@ -27,10 +27,10 @@ class PKT(object):
         self.ser = None
         self.open_port()
 
-        self.single_timeout = 0.002  # read timeout (raise warning if no packet is received)
-        self.single_try_num = 2      # number of read tries if timeout (>= 1)
-        self.bulk_timeout   = 0.002
-        self.bulk_try_num   = 2
+        # self.single_timeout = 0.002  # read timeout (raise warning if no packet is received)
+        self.single_try_num = 1      # number of read tries if timeout (>= 1)
+        # self.bulk_timeout   = 0.002
+        self.bulk_try_num   = 1
 
     def open_port(self):
         """
@@ -41,7 +41,7 @@ class PKT(object):
                                  bytesize=serial.EIGHTBITS,
                                  parity=serial.PARITY_NONE,
                                  stopbits=serial.STOPBITS_ONE,
-                                 timeout=0)
+                                 timeout=0.002)
 
     def close_port(self):
         """
@@ -58,6 +58,52 @@ class PKT(object):
         self.ser.write(bytearray(packet))
         # self.ser.flush()  # wait until all data is written
 
+    # def single_read_packet(self, instruction_packet):
+    #     """
+    #     Single read packet from the serial port (only one BEAR each time)
+    #     Instruction: [0xFF, 0xFF, ID, Length, Instruction, P_1, P_2, ..., P_N, Checksum]
+    #                  Length = # of rest bytes (i.e., from Instruction to Checksum)
+    #                     P_i = Read_Address_i or [Write_Address_i, Write_Data_i (4-byte)]
+    #          Return: [0xFF, 0xFF, ID, Length, Error, P_1, P_2, ..., P_N, Checksum]
+    #                  Length = # of rest bytes (i.e., from Error to Checksum)
+    #                     P_i = Read_Data_i (4-byte)
+    #     """
+    #     # send the instruction packet first
+    #     self.send_packet(instruction_packet)
+
+    #     # now waiting for response
+    #     t0 = time.perf_counter()
+    #     c0 = 1  # try count
+    #     while self.ser.in_waiting < 4:                          # so at least we got the packet length info
+    #         if time.perf_counter() - t0 > self.single_timeout:  # if timeout
+    #             if c0 >= self.single_try_num:                   # if max try number
+    #                 self.print_warning(warning='max_try_num')
+    #                 return None, None
+    #             self.print_warning(warning='single_timeout')
+    #             self.send_packet(instruction_packet)            # resend the instruction packet
+    #             t0 = time.perf_counter()
+    #             c0 += 1
+
+    #     # ok we have something in the buffer
+    #     return_packet = []
+    #     return_packet.extend(self.ser.read(4))
+    #     rest_length = return_packet[3]
+    #     t0 = time.perf_counter()
+    #     while self.ser.in_waiting < rest_length:                # make sure the packet is complete
+    #         if time.perf_counter() - t0 > self.single_timeout:  # if timeout here, packet is incomplete
+    #             self.print_warning(warning='bad_data')
+    #             return None, None
+    #     return_packet.extend(self.ser.read(rest_length))        # get the whole packet
+
+    #     # check return packet
+    #     if self.checksum(return_packet) == return_packet[-1]:
+    #         error_code  = return_packet[4]
+    #         data_packet = return_packet[5:-1]
+    #         return data_packet, error_code
+    #     else:
+    #         self.print_warning(warning='bad_data')
+    #         return None, None
+
     def single_read_packet(self, instruction_packet):
         """
         Single read packet from the serial port (only one BEAR each time)
@@ -72,28 +118,27 @@ class PKT(object):
         self.send_packet(instruction_packet)
 
         # now waiting for response
-        t0 = time.time()
-        c0 = 1  # try count
-        while self.ser.in_waiting < 4:                  # so at least we got the packet length info
-            if time.time() - t0 > self.single_timeout:  # if timeout
-                if c0 >= self.single_try_num:           # if max try number
+        c0 = 1
+        while True:
+            return_packet = self.ser.read(4)
+            if len(return_packet) == 4:
+                break
+            else:
+                self.print_warning(warning='single_timeout')
+                if c0 >= self.single_try_num:
                     self.print_warning(warning='max_try_num')
                     return None, None
-                self.print_warning(warning='single_timeout')
-                self.send_packet(instruction_packet)    # resend the instruction packet
-                t0 = time.time()
-                c0 += 1
-
+                else:
+                    self.send_packet(instruction_packet)
+                    c0 += 1
+        
         # ok we have something in the buffer
-        return_packet = []
-        return_packet.extend(self.ser.read(4))
         rest_length = return_packet[3]
-        t0 = time.time()
-        while self.ser.in_waiting < rest_length:          # make sure the packet is complete
-            if time.time() - t0 > self.single_timeout:    # if timeout here, packet is incomplete
-                self.print_warning(warning='bad_data')
-                return None, None
-        return_packet.extend(self.ser.read(rest_length))  # get the whole packet
+        data_rest = self.ser.read(rest_length)
+        if len(data_rest) < rest_length:
+            self.print_warning(warning='single_timeout')
+            return None, None
+        return_packet += data_rest
 
         # check return packet
         if self.checksum(return_packet) == return_packet[-1]:
@@ -103,6 +148,67 @@ class PKT(object):
         else:
             self.print_warning(warning='bad_data')
             return None, None
+
+    # def bulk_read_packet(self, instruction_packet, bear_num):
+    #     """
+    #     Bulk read packet from the serial port (multiple BEARs each time)
+    #     Instruction: [0xFF, 0xFF, 0xFE, Length, 0x08, IDs, R/Ws, R_1, R_2, ..., R_L, W_1, W_2, ..., W_N, P_1, P_2, ..., P_M, Checksum]
+    #                  Length = # of rest bytes (i.e., from 0x08 to Checksum)
+    #                     IDs = # of BEARs, i.e., M
+    #                    R/Ws = # of Read/Write Addresses, i.e., 0xLN
+    #                     R_i = Read_Address_i, i = 1, ..., L
+    #                     W_i = Write_Address_i, i = 1, ..., N
+    #                     P_i = ID_i or [ID_i, Write_Data_1, Write_Data_2, ..., Write_Data_N (4-byte)], i = 1, ..., M
+    #          Return: [0xFF, 0xFF, ID 1, Length, Error 1, P_11, P_12, ..., P_1L, Checksum 1,
+    #                   0xFF, 0xFF, ID 2, Length, Error 2, P_21, P_22, ..., P_2L, Checksum 2,
+    #                   ...
+    #                   0xFF, 0xFF, ID M, Length, Error M, P_M1, P_M2, ..., P_ML, Checksum M]
+    #                  Length = # of rest bytes for each component packet (i.e., from Error to Checksum)
+    #                    P_ij = Read_Data_ij (4-byte), i = 1, ..., M, j = 1, ..., L
+    #     """
+    #     # send the instruction packet first
+    #     self.send_packet(instruction_packet)
+
+    #     # now waiting for response
+    #     t0 = time.perf_counter()
+    #     c0 = 1  # try count
+    #     while self.ser.in_waiting < 4:                         # so at least we got the component packet length info
+    #         if time.perf_counter() - t0 > self.bulk_timeout:   # if timeout
+    #             if c0 == self.bulk_try_num:                    # if max try number
+    #                 self.print_warning(warning='max_try_num')
+    #                 return None, None
+    #             self.print_warning(warning='bulk_timeout')
+    #             self.send_packet(instruction_packet)           # resend the instruction packet
+    #             t0 = time.perf_counter()
+    #             c0 += 1
+
+    #     # ok we have something in the buffer
+    #     return_packet = []
+    #     return_packet.extend(self.ser.read(4))
+    #     component_packet_length = return_packet[3] + 4
+    #     rest_length = component_packet_length * bear_num - 4
+    #     t0 = time.perf_counter()
+    #     while self.ser.in_waiting < rest_length:              # make sure the packet is complete
+    #         if time.perf_counter() - t0 > self.bulk_timeout:  # if timeout here, packet is incomplete
+    #             self.print_warning(warning='bad_data')
+    #             return None, None
+    #     return_packet.extend(self.ser.read(rest_length))      # get the whole packet
+
+    #     data_packet = []
+    #     error_code = []
+    #     for idx in range(bear_num):
+    #         id0 = idx * component_packet_length
+    #         id1 = id0 + 4
+    #         id2 = id1 + 1
+    #         id4 = id0 + component_packet_length
+    #         id3 = id4 - 1
+    #         if self.checksum(return_packet[id0:id4]) == return_packet[id3]:
+    #             error_code.append(return_packet[id1])
+    #             data_packet.append(return_packet[id2:id3])
+    #         else:
+    #             error_code.append(None)
+    #             data_packet.append(None)
+    #     return data_packet, error_code
 
     def bulk_read_packet(self, instruction_packet, bear_num):
         """
@@ -125,29 +231,28 @@ class PKT(object):
         self.send_packet(instruction_packet)
 
         # now waiting for response
-        t0 = time.time()
-        c0 = 1  # try count
-        while self.ser.in_waiting < 4:                # so at least we got the component packet length info
-            if time.time() - t0 > self.bulk_timeout:  # if timeout
-                if c0 == self.single_try_num:         # if max try number
+        c0 = 1
+        while True:
+            return_packet = self.ser.read(4)
+            if len(return_packet) == 4:
+                break
+            else:
+                self.print_warning(warning='single_timeout')
+                if c0 >= self.single_try_num:
                     self.print_warning(warning='max_try_num')
                     return None, None
-                self.print_warning(warning='bulk_timeout')
-                self.send_packet(instruction_packet)  # resend the instruction packet
-                t0 = time.time()
-                c0 += 1
+                else:
+                    self.send_packet(instruction_packet)
+                    c0 += 1
 
         # ok we have something in the buffer
-        return_packet = []
-        return_packet.extend(self.ser.read(4))
         component_packet_length = return_packet[3] + 4
         rest_length = component_packet_length * bear_num - 4
-        t0 = time.time()
-        while self.ser.in_waiting < rest_length:          # make sure the packet is complete
-            if time.time() - t0 > self.bulk_timeout:      # if timeout here, packet is incomplete
-                self.print_warning(warning='bad_data')
-                return None, None
-        return_packet.extend(self.ser.read(rest_length))  # get the whole packet
+        data_rest = self.ser.read(rest_length)
+        if len(data_rest) < rest_length:
+            self.print_warning(warning='single_timeout')
+            return None, None
+        return_packet += data_rest
 
         data_packet = []
         error_code = []

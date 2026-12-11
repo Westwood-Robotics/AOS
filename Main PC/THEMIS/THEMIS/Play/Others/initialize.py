@@ -3,9 +3,9 @@ __author__    = "Westwood Robotics Corporation"
 __email__     = "info@westwoodrobotics.io"
 __copyright__ = "Copyright 2026 Westwood Robotics Corporation"
 __date__      = "November 18, 2023"
-__update__    = "August 25, 2025"
+__update__    = "September 11, 2026"
 __project__   = "AOS"
-__version__   = "0.2.4"
+__version__   = "0.4.0"
 __status__    = "Production"
 
 '''
@@ -42,17 +42,20 @@ if __name__ == '__main__':
     # arm pose
     # q_arm_r = np.array([-0.10, +1.40, +1.57, +0.40, 0.00, 0.00])
     # q_arm_l = np.array([-0.10, -1.40, -1.57, -0.40, 0.00, 0.00])
-    q_arm_r = np.array([-0.20, +1.40, +1.57, +0.40, -0.00, -0.00, -1.50])
-    q_arm_l = np.array([-0.20, -1.40, -1.57, -0.40, +0.00, +0.00, +1.50])
-    
+    # q_arm_r = np.array([-0.20, +1.40, +1.57, +0.40, -0.00, -0.00, -1.50])
+    # q_arm_l = np.array([-0.20, -1.40, -1.57, -0.40, +0.00, +0.00, +1.50])
+    q_arm_r = np.array(NOMINAL_ARM_POSE[IDLE][RIGHT])
+    q_arm_l = np.array(NOMINAL_ARM_POSE[IDLE][LEFT])
 
     # hand pose
     # q_hand_r = np.array([0.50, 2.00, 0.50, 2.00, 0.50, 2.00, 1.50])
     # q_hand_l = np.array([0.50, 2.00, 0.50, 2.00, 0.50, 2.00, 1.50])
     # q_hand_r = np.array([2.00, 1.90, 2.00, 1.90, 2.00, 1.80, 3.00])
     # q_hand_l = np.array([2.00, 1.90, 2.00, 1.90, 2.00, 1.80, 3.00])
-    q_hand_r = NOMINAL_HAND_POSE[IDLE][RIGHT]
-    q_hand_l = NOMINAL_HAND_POSE[IDLE][LEFT]
+    # q_hand_r = NOMINAL_HAND_POSE[IDLE][RIGHT]
+    # q_hand_l = NOMINAL_HAND_POSE[IDLE][LEFT]
+    q_hand_r = np.array([2.00, 1.80, 2.00, 1.80, 2.00, 1.80, +0.10])
+    q_hand_l = np.array([2.00, 1.80, 2.00, 1.80, 2.00, 1.80, +0.10])
 
     # head pose
     q_head = np.array([0., 0.])

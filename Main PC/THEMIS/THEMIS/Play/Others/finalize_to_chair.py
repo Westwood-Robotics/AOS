@@ -3,13 +3,13 @@ __author__    = "Westwood Robotics Corporation"
 __email__     = "info@westwoodrobotics.io"
 __copyright__ = "Copyright 2026 Westwood Robotics Corporation"
 __date__      = "November 18, 2023"
-__update__    = "August 25, 2025"
+__update__    = "July 22, 2026"
 __project__   = "AOS"
-__version__   = "0.2.4"
+__version__   = "0.4.0"
 __status__    = "Production"
 
 '''
-Script for setting initial pose of THEMIS
+Script for terminating THEMIS to chair
 '''
 
 import time
@@ -61,7 +61,7 @@ if __name__ == '__main__':
     time.sleep(0.5)
     MM.USER_COMMAND.set({'locomotion_mode':     np.array([STAND]),
                          'horizontal_velocity': np.zeros(2),
-                         'yaw_rate':            np.zeros(1)}, opt='default')
+                         'base_yaw_rate':       np.zeros(1)}, opt='default')
 
     Themis.update_locomotion_reference()
     while Themis.locomotion_mode != STAND:
@@ -69,9 +69,9 @@ if __name__ == '__main__':
         time.sleep(1)
 
     # terminate low-level
-    MM.THREAD_COMMAND.set({'control':      np.array([2]),
-                           'locomotion':   np.array([2]),
-                           'manipulation': np.array([2])}, opt='update')
+    MM.THREAD_COMMAND.set({'control':            np.array([2]),
+                           'locomotion_manager': np.array([2]),
+                           'manipulation':       np.array([2])}, opt='update')
     time.sleep(0.5)
 
     # position control to sit on chair

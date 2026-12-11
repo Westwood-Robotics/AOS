@@ -4,8 +4,11 @@ After=graphical-session.target pipewire.service pipewire-pulse.service pulseaudi
 Wants=network-online.target
 
 [Service]
+User=nvidia
+Group=nvidia
 Type=exec
-ExecStart=/home/nvidia/THEMIS/THEMIS/Action_with_Audio_LCM/Startup/startup_setup.sh
+Environment=XDG_RUNTIME_DIR=/run/user/1000
+ExecStart=/home/nvidia/THEMIS/THEMIS/scripts/startup_setup.sh
 WorkingDirectory=/home/nvidia
 RemainAfterExit=True
 

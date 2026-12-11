@@ -5,7 +5,7 @@ __copyright__ = "Copyright 2026 Westwood Robotics Corporation"
 __date__      = "January 5, 2026"
 __update__    = "January 5, 2026"
 __project__   = "AOS"
-__version__   = "0.2.4"
+__version__   = "0.4.0"
 __status__    = "Production"
 
 '''

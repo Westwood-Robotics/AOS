@@ -63,15 +63,17 @@ class GamepadManager(object):
         self.combo = {'STAND': 0,
                       'WALK':  0,
                       'NAVIGATION':  0,
-                      'MANIPULATION': 0
+                      'MANIPULATION': 0,
+                      'APF':0,
+                      'UPDATE':0
                       }
-        
+
         self.is_connected = False
         self.error_count = 0
 
         self.print_message(message='connecting')
         self.connect()
-        
+
     def connect(self):
         t0 = time.perf_counter()
         while True:
@@ -106,7 +108,7 @@ class GamepadManager(object):
     #     Send data to gamepad via LCM
     #     """
     #     pass
-        
+
     def lcm_callback(self, channel, data):
         """
         Callback function for LCM subscription
@@ -140,7 +142,8 @@ class GamepadManager(object):
             self.combo['WALK']  = msg.WALK
             self.combo['NAVIGATION']   = msg.NAVIGATION
             self.combo['MANIPULATION'] = msg.MANIPULATION
-
+            self.combo['APF'] = msg.APF
+            self.combo['UPDATE'] = msg.UPDATE
             self.read_timeout_count = 0
         except Exception as error:
             traceback.print_exc()
@@ -167,7 +170,7 @@ class GamepadManager(object):
             traceback.print_exc()
             self.error_count += 1
             return False
-    
+
     @staticmethod
     def print_message(message):
         """

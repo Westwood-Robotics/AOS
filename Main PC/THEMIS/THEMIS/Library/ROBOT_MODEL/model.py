@@ -3,9 +3,9 @@ __author__    = "Westwood Robotics Corporation"
 __email__     = "info@westwoodrobotics.io"
 __copyright__ = "Copyright 2026 Westwood Robotics Corporation"
 __date__      = "November 7, 2024"
-__update__    = "August 25, 2025"
+__update__    = "September 11, 2026"
 __project__   = "AOS"
-__version__   = "0.2.4"
+__version__   = "0.4.0"
 __status__    = "Production"
 
 '''
@@ -149,7 +149,7 @@ def get_foot_FK(leg, location, q, dq):
     J    (6 x 6) - angular and linear Jacobian of foot frame in base frame
     dJdq (1 x 6) - time derivative of J times dq
     """
-    R, w, p, v, Jw, dJwdq, Jv, dJvdq = KIN.chain_FK(leg, location, q, dq)
+    R, w, p, vv, Jw, dJwdq, Jv, dJvdq = KIN.chain_FK(leg, location, q, dq)
 
     T = np.eye(4)
     T[0:3, 0:3] = R
@@ -157,7 +157,7 @@ def get_foot_FK(leg, location, q, dq):
 
     v = np.zeros(6)
     v[0:3] = w
-    v[3:6] = v
+    v[3:6] = vv
 
     J = np.zeros((6, 6))
     J[0:3, 0:6] = Jw
@@ -186,7 +186,7 @@ def get_hand_FK(arm, location, q, dq):
     J    (6 x 7) - angular and linear Jacobian of hand frame in base frame
     dJdq (1 x 6) - time derivative of J times dq
     """
-    R, w, p, v, Jw, dJwdq, Jv, dJvdq = KIN.chain_FK(arm * 2, location, q, dq)
+    R, w, p, vv, Jw, dJwdq, Jv, dJvdq = KIN.chain_FK(arm * 2, location, q, dq)
 
     T = np.eye(4)
     T[0:3, 0:3] = R
@@ -194,7 +194,7 @@ def get_hand_FK(arm, location, q, dq):
 
     v = np.zeros(6)
     v[0:3] = w
-    v[3:6] = v
+    v[3:6] = vv
 
     J = np.zeros((6, 7))
     J[0:3, 0:7] = Jw
@@ -276,7 +276,6 @@ T_bj_head = np.array([[+1.,  0.],
                       [ 0., -1.]])
 
 T_dj_hand_r = np.diag([-1., -1., +1., +1., +1., +1., -1.])
-
 T_dj_hand_l = np.diag([-1., -1., +1., +1., +1., +1., -1.])
 
 # joint2motor
@@ -322,8 +321,8 @@ T_it_arm_l = np.diag([BEAR[BEAR_TORQUE_CONSTANT][BEAR_SHOULDER_PITCH_L],
 T_it_head = np.diag([BEAR[BEAR_TORQUE_CONSTANT][BEAR_HEAD_YAW],
                      BEAR[BEAR_TORQUE_CONSTANT][BEAR_HEAD_PITCH]])
 
-T_it_hand_r = np.diag([+1., +1., +1., +1., +1., +1., +1.])
-T_it_hand_l = np.diag([+1., +1., +1., +1., +1., +1., +1.])
+T_it_hand_r = np.diag([1., 1., 1., 1., 1., 1., 1.])
+T_it_hand_l = np.diag([1., 1., 1., 1., 1., 1., 1.])
 
 # torque2iq
 T_ti_leg_r  = np.linalg.inv(T_it_leg_r)

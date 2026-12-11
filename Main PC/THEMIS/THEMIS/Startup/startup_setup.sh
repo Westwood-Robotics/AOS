@@ -4,9 +4,9 @@ __author__    = "Westwood Robotics Corporation"
 __email__     = "info@westwoodrobotics.io"
 __copyright__ = "Copyright 2026 Westwood Robotics Corporation"
 __date__      = "November 18, 2023"
-__update__    = "August 25, 2025"
+__update__    = "September 11, 2026"
 __project__   = "AOS"
-__version__   = "0.2.4"
+__version__   = "0.4.0"
 __status__    = "Production"
 COMMENT
 
@@ -93,11 +93,20 @@ screen -S themis -X screen -t estimation
 # create a window named 'control'
 screen -S themis -X screen -t control
 
-# create a window named 'locomotion'
-screen -S themis -X screen -t locomotion
+# create a window named 'locomotion_manager'
+screen -S themis -X screen -t locomotion_manager
+
+# create a window named 'locomotion_planner'
+screen -S themis -X screen -t locomotion_planner
 
 # create a window named 'manipulation'
 screen -S themis -X screen -t manipulation
+
+# create a window named 'gripper'
+screen -S themis -X screen -t gripper
+
+# create a window named 'manip_state'
+screen -S themis -X screen -t manip_state
 
 # create a window named 'command'
 screen -S themis -X screen -t command
@@ -108,18 +117,31 @@ screen -S themis -X screen -t data
 # create a window named 'posture'
 screen -S themis -X screen -t posture
 
+# create a window named 'auto_navigation'
+screen -S themis -X screen -t auto_navigation
+
 # create a window named 'battery'
 screen -S themis -X screen -t battery
 screen -S themis -p battery -X stuff 'python3 -m Startup.run_battery^M'
 echo '====== THEMIS Battery Online ======'
 echo ''
 
+# create a window named 'warning'
+screen -S themis -X screen -t warning
+screen -S themis -p warning -X stuff 'python3 -m Startup.run_warning^M'
+echo '====== THEMIS Warning Online ======'
+echo ''
+
+# create a window named 'log'
+screen -S themis -X screen -t log
+screen -S themis -p log -X stuff 'python3 -m Startup.shared_memory_logger^M'
+echo '====== THEMIS Log Online ======'
+echo ''
+
 # create a window named 'auxiliary'
 screen -S themis -X screen -t auxiliary
 
-sleep 5s
+sleep 1s
 
 # firefox
 killall firefox
-
-exit 0

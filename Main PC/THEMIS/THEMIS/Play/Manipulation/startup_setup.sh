@@ -3,10 +3,10 @@
 __author__    = "Westwood Robotics Corporation"
 __email__     = "info@westwoodrobotics.io"
 __copyright__ = "Copyright 2026 Westwood Robotics Corporation"
-__date__      = "September 24, 2025"
-__update__    = "September 24, 2025"
+__date__      = "March 23, 2026"
+__update__    = "September 16, 2026"
 __project__   = "AOS"
-__version__   = "0.2.4"
+__version__   = "0.4.0"
 __status__    = "Production"
 COMMENT
 
@@ -21,10 +21,4 @@ python3 -m Play.Manipulation.memory_manager
 echo '====== Manipulation Shared Memory Created ======'
 echo ''
 
-# create a window named 'grasp'
-screen -S themis -X screen -t grasp
-# screen -S themis -p grasp -X stuff 'ros2 run detection_sharememory pubilshsharememory^M'
-# echo '====== THEMIS GRASP POINTS Online ======'
-# echo ''
-
-sleep 1s
+# sleep 1s

@@ -23,13 +23,14 @@ log_warn() { echo -e "${YELLOW}[WARN] $1${NC}"; }
 log_err() { echo -e "${RED}[ERROR] $1${NC}"; }
 
 echo "===================================================="
-log_info "Starting AOS Updater v0.2.4"
+log_info "Starting AOS Updater v0.4.0"
 log_info "Project: AOS | Update Date: Feb 25, 2026"
 echo "===================================================="
 
 #cd $HOME/THEMIS/THEMIS/Beta/scripts
 #chmod +x *.sh
 find $HOME/THEMIS/THEMIS/ -type f -name "*.sh" -exec chmod +x {} +
+chmod +x $HOME/THEMIS/THEMIS/Play/Manipulation/manipulation_manager
 
 readonly PASSWORD=themis
 
@@ -43,6 +44,11 @@ if [ -d "$HOME/THEMIS/THEMIS/Beta/packages/" ]; then
     else
         log_err "Failed to install some debian packages!"
     fi
+    if echo $PASSWORD | sudo -S pip install *.whl; then
+        log_info "Python packages installed successfully."
+    else
+        log_err "Failed to install missing dependencies!"
+    fi
 else
     log_warn "Directory ~/THEMIS/THEMIS/Beta/packages/ not found, skipping deb installation."
 fi
@@ -54,7 +60,33 @@ cd $HOME/THEMIS/THEMIS/Beta/startup_service/ || { log_err "Cannot enter ~/THEMIS
 # print services name
 log_info "Copying: $(ls *.service | xargs)"
 echo $PASSWORD | sudo -S cp *.service /etc/systemd/system/
-echo $PASSWORD | sudo -S cp *.timer /etc/systemd/system/
-echo $PASSWORD | sudo -S systemctl daemon-reload 
+echo $PASSWORD | sudo -S systemctl daemon-reload
 log_info "Systemd daemon reloaded."
 
+log_info "Updating .bashrc..."
+
+cp "$HOME/.bashrc" "$HOME/.bashrc.bak"
+
+sed -i -E '/^[[:space:]]*#*[[:space:]]*export[[:space:]]+RMW_IMPLEMENTATION=/d' "$HOME/.bashrc"
+echo 'export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp' >> "$HOME/.bashrc"
+
+sed -i -E '/^[[:space:]]*#*[[:space:]]*export[[:space:]]+CYCLONEDDS_URI=/d' "$HOME/.bashrc"
+echo 'export CYCLONEDDS_URI=file:///$HOME/cyclone_dds.xml' >> "$HOME/.bashrc"
+
+log_info "Updating ROS_DOMAIN_ID from DDS Domain Id..."
+
+DDS_XML_FILE="$HOME/cyclone_dds.xml"
+DDS_DOMAIN_ID="$(sed -nE 's/.*<Domain[[:space:]]+Id="([0-9]+)".*/\1/p' "$DDS_XML_FILE" | head -n 1)"
+
+if [[ -z "$DDS_DOMAIN_ID" ]]; then
+    log_err "Domain Id not found in $DDS_XML_FILE"
+else
+    # Use decimal conversion so 001, 01, and 00001 become 1.
+    DDS_DOMAIN_ID_NUMBER=$((10#$DDS_DOMAIN_ID))
+
+    touch "$HOME/.bashrc"
+    sed -i -E '/^[[:space:]]*#*[[:space:]]*export[[:space:]]+ROS_DOMAIN_ID[[:space:]]*=/d' "$HOME/.bashrc"
+    echo "export ROS_DOMAIN_ID=$DDS_DOMAIN_ID_NUMBER" >> "$HOME/.bashrc"
+
+    log_info "Updated .bashrc: ROS_DOMAIN_ID=$DDS_DOMAIN_ID_NUMBER"
+fi

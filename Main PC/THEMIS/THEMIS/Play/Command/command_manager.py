@@ -3,9 +3,9 @@ __author__    = "Westwood Robotics Corporation"
 __email__     = "info@westwoodrobotics.io"
 __copyright__ = "Copyright 2026 Westwood Robotics Corporation"
 __date__      = "November 26, 2023"
-__update__    = "August 25, 2025"
+__update__    = "September 11, 2026"
 __project__   = "AOS"
-__version__   = "0.2.4"
+__version__   = "0.4.0"
 __status__    = "Production"
 
 '''
@@ -20,7 +20,7 @@ import subprocess
 import tty, sys, termios
 import Setting.robot_data as RDS
 import Startup.memory_manager as MM
-import Play.Manipulation.memory_manager as MMM
+# import Play.Manipulation.memory_manager as MMM
 import Library.MATH_FUNCTION.math_function as MF
 from Play.config import *
 from collections import defaultdict
@@ -59,6 +59,14 @@ class UserCommand(object):
         self.posture_start_time = 0
 
         self.manipulation_command = 0
+
+        self.walking_mode = NORMAL
+        self.walking_mode_name = {NORMAL: 'NORMAL',
+                                  GLOBAL: 'GLOBAL',
+                                  MOVETO: 'MOVETO'}
+        
+        self.cmd_yaw = 0.
+        self.cmd_pos = np.array([0., 0.])
 
         # misc
         self.tol         = 1e-3
@@ -103,7 +111,7 @@ class UserCommand(object):
     def recover(self):
         self.in_recover = False
         for idx in PARAMETER_ID_LIST:
-            if self.mode in PARAMETER_MODE_LIST[idx]:
+            # if self.mode in PARAMETER_MODE_LIST[idx]:
                 if PARAMETER_RECOVER[idx] == 'y':
                     if np.abs(PARAMETER_DEFAULT[idx] - self.parameter[idx]['value_raw']) > self.tol:
                         self.in_recover = True
@@ -135,23 +143,36 @@ class UserCommand(object):
                     self.target_mode = STAND
                 elif cmd == '1':
                     self.target_mode = WALK
+                    self.walking_mode = NORMAL
                 elif cmd == '2':
-                    self.manipulation_command = 2
+                    self.target_mode = WALK
+                    self.walking_mode = GLOBAL
+
+                    self.cmd_yaw = PI
                 elif cmd == '3':
-                    self.manipulation_command = 3
-                elif cmd == '4':
-                    self.manipulation_command = 4
-                elif cmd == '7':
-                    self.manipulation_command = 7
-                elif cmd == '8':
-                    self.manipulation_command = 84
-                    self.posture_start_time = time.perf_counter()
-                elif cmd == '9':
-                    self.manipulation_command = 9
-                elif cmd == '=':
-                    self.manipulation_command = 0
-                elif cmd == '-':
-                    self.manipulation_command = 99
+                    self.target_mode = WALK
+                    self.walking_mode = MOVETO
+
+                    self.cmd_yaw = (np.random.rand(1) - 0.5) * 12 * 1 + (np.random.randint(2) - 0.0) * PI * 0.
+                    self.cmd_pos = (np.random.rand(2) - 0.5) * 1  * 1 + np.array([np.random.randint(2)-0.5, 0.0]) * 1.00 * 0
+
+                # elif cmd == '2':
+                #     self.manipulation_command = 2
+                # elif cmd == '3':
+                #     self.manipulation_command = 3
+                # elif cmd == '4':
+                #     self.manipulation_command = 4
+                # elif cmd == '7':
+                #     self.manipulation_command = 7
+                # elif cmd == '8':
+                #     self.manipulation_command = 84
+                #     self.posture_start_time = time.perf_counter()
+                # elif cmd == '9':
+                #     self.manipulation_command = 9
+                # elif cmd == '=':
+                #     self.manipulation_command = 0
+                # elif cmd == '-':
+                #     self.manipulation_command = 99
             # elif cmd == "2":
             #     self.posture_id = 11
             #     self.posture_start_time = time.perf_counter()
@@ -196,6 +217,7 @@ class UserCommand(object):
                  self.target_mode = STAND
             elif Themis.gamepad['WALK']:
                  self.target_mode = WALK
+                 self.walking_mode = NORMAL
 
             if Themis.gamepad['ST']:
                 # if Themis.gamepad['BK']:
@@ -203,7 +225,15 @@ class UserCommand(object):
                 # elif Themis.gamepad['Y']:
                 #     self.target_mode = WALK
 
+                if Themis.gamepad['B']:
+                    self.target_mode = WALK
+                    self.walking_mode = GLOBAL
+                # elif Themis.gamepad['X']:
+                #     self.target_mode = WALK
+                #     self.walking_mode = MOVETO
+
                 if self.mode == WALK:
+
                     if Themis.gamepad['LSP'] and PARAMETER_MAX[FOOT_YAW_LEFT] - self.parameter[FOOT_YAW_LEFT]['value_raw'] > self.tol:
                         self.parameter[FOOT_YAW_LEFT]['value_raw'] += PARAMETER_INCREMENT[FOOT_YAW_LEFT]
                     elif Themis.gamepad['LSM'] and self.parameter[FOOT_YAW_LEFT]['value_raw'] - PARAMETER_MIN[FOOT_YAW_LEFT] > self.tol:
@@ -281,41 +311,49 @@ class UserCommand(object):
                     # else:
                     #     self.parameter[BASE_YAW_RATE]['value_raw'] = 0
 
-        data = MMM.MANIPULATION_STATUS.get()
-        if self.mode == STAND and (data['status'] != 0):
-            data = MM.MANIPULATION_COMMAND.get()
-            self.parameter[COM_POSITION_Z]['value_raw']     = data['com_position_change'][2]
-            self.parameter[BASE_ORIENTATION_Y]['value_raw'] = data['base_euler_angle_change'][1]
+        # data = MMM.MANIPULATION_STATUS.get()
+        # if self.mode == STAND and (data['status'] != 0):
+        #     data = MM.MANIPULATION_COMMAND.get()
+        #     self.parameter[COM_POSITION_Z]['value_raw']     = data['com_position_change'][2]
+        #     self.parameter[BASE_ORIENTATION_Y]['value_raw'] = data['base_euler_angle_change'][1]
 
         for idx in PARAMETER_ID_LIST:
             self.parameter[idx]['value'] = self.parameter[idx]['value_raw']
 
         if self.mode != STAND:
-            PARAMETER_MAX[COM_VELOCITY_X] = COM_VELOCITY_LIMIT[self.mode][0]
-            PARAMETER_MIN[COM_VELOCITY_X] = COM_VELOCITY_LIMIT[self.mode][1]
-            PARAMETER_MAX[COM_VELOCITY_Y] = COM_VELOCITY_LIMIT[self.mode][2]
-            PARAMETER_MIN[COM_VELOCITY_Y] = COM_VELOCITY_LIMIT[self.mode][3]
+            PARAMETER_MAX[COM_VELOCITY_X] = WALKING_VELOCITY_LIMIT[0]
+            PARAMETER_MIN[COM_VELOCITY_X] = WALKING_VELOCITY_LIMIT[1]
+            PARAMETER_MAX[COM_VELOCITY_Y] = WALKING_VELOCITY_LIMIT[2]
+            PARAMETER_MIN[COM_VELOCITY_Y] = WALKING_VELOCITY_LIMIT[3]
 
-        if self.target_mode == STAND:
-            if self.mode != STAND:
-                self.in_recover = True
-        else:
-            if self.mode == STAND:
-                self.in_recover = True
-            else:
-                if COM_VELOCITY_LIMIT[self.target_mode][1]-0.01 <= self.parameter[COM_VELOCITY_X]['value_raw'] <= COM_VELOCITY_LIMIT[self.target_mode][0]+0.01 and COM_VELOCITY_LIMIT[self.target_mode][3]-0.01 <= self.parameter[COM_VELOCITY_Y]['value_raw'] <= COM_VELOCITY_LIMIT[self.target_mode][2]+0.01:
-                    self.mode = self.target_mode
-                else:
-                    self.target_mode = self.mode
+            PARAMETER_MAX[BASE_YAW_RATE]  = WALKING_YAW_RATE_LIMIT[0]
+            PARAMETER_MIN[BASE_YAW_RATE]  = WALKING_YAW_RATE_LIMIT[1]
+
+        # if self.target_mode == STAND:
+        #     if self.mode != STAND:
+        #         self.in_recover = True
+        # else:
+        #     if self.mode == STAND:
+        #         self.in_recover = True
+        #     else:
+        #         if COM_VELOCITY_LIMIT[self.target_mode][1]-0.01 <= self.parameter[COM_VELOCITY_X]['value_raw'] <= COM_VELOCITY_LIMIT[self.target_mode][0]+0.01 and COM_VELOCITY_LIMIT[self.target_mode][3]-0.01 <= self.parameter[COM_VELOCITY_Y]['value_raw'] <= COM_VELOCITY_LIMIT[self.target_mode][2]+0.01:
+        #             self.mode = self.target_mode
+        #         else:
+        #             self.target_mode = self.mode
+
+        self.mode = self.target_mode
 
     def set_command(self):
         # set user input to shared memory
         for idx in PARAMETER_ID_LIST:
             self.parameter[idx]['value_filter'] = MF.exp_filter(self.parameter[idx]['value_filter'], self.parameter[idx]['value'], 0.90)
-            # self.parameter[idx]['value_filter'] = MF.linear_filter(self.parameter[idx]['value_filter'], self.parameter[idx]['value'], PARAMETER_INCREMENT[idx] / loop_freq * 10)
+            # self.parameter[idx]['value_filter'] = MF.linear_filter(self.parameter[idx]['value_filter'], self.parameter[idx]['value'], PARAMETER_INCREMENT[idx] / self.loop_freq * 10)
         input_data = {'locomotion_mode':         np.array([self.mode]),
+                      'walking_mode':            np.array([self.walking_mode]),
+                      'horizontal_position':     np.array(self.cmd_pos),
                       'horizontal_velocity':     np.zeros(2) if self.mode == STAND else np.array([self.parameter[COM_VELOCITY_X]['value_filter'], self.parameter[COM_VELOCITY_Y]['value_filter']]),
-                      'yaw_rate':                np.zeros(1) if self.mode == STAND else np.array([self.parameter[BASE_YAW_RATE]['value_filter']]) * DEG2RAD,
+                      'base_yaw':                np.array(self.cmd_yaw),
+                      'base_yaw_rate':           np.zeros(1) if self.mode == STAND else np.array([self.parameter[BASE_YAW_RATE]['value_filter']]) * DEG2RAD,
                       'com_position_change':     np.array([self.parameter[COM_POSITION_X]['value_filter'], self.parameter[COM_POSITION_Y]['value_filter'], self.parameter[COM_POSITION_Z]['value_filter']]),
                       'base_euler_angle_change': np.array([self.parameter[BASE_ORIENTATION_X]['value_filter'], self.parameter[BASE_ORIENTATION_Y]['value_filter'], self.parameter[BASE_ORIENTATION_Z]['value_filter']]) * DEG2RAD,
                       'right_foot_yaw_change':   np.array([self.parameter[FOOT_YAW_RIGHT]['value_filter']]) * DEG2RAD,
@@ -325,8 +363,8 @@ class UserCommand(object):
                       'grip':                    np.array([self.manipulation_command]),
                     #   'grip_goal':               np.array([0.15, +0.15, -0.20]),
                       }
-        data = MMM.MANIPULATION_STATUS.get()
-        print(self.manipulation_command, data['status'])
+        # data = MMM.MANIPULATION_STATUS.get()
+        # print(self.manipulation_command, data['status'])
         MM.USER_COMMAND.set(input_data)
 
     def display(self):
@@ -373,7 +411,7 @@ class UserCommand(object):
             tem_head_msg += (colored(str(tem_head_i)[0:4], 'red') if tem_head_i > 75 else str(tem_head_i)[0:4]) + " "
 
         os.system('clear')
-        print("====== The User Input Thread is running at", loop_freq, "Hz... ======")
+        print("====== THEMIS User Input Thread is running at", loop_frequency, "Hz... ======")
         print()
         print("BEAR Voltage [V]:     ", vol_leg_r_msg, vol_leg_l_msg)
         print("                      ", vol_arm_r_msg, vol_arm_l_msg)
@@ -384,6 +422,10 @@ class UserCommand(object):
         print("_________")
         print()
         print("IN", self.mode_name[self.mode], "(press SPACEBAR + 0/1 to balance/walk)")
+        if self.mode == WALK:
+            print("IN", self.walking_mode_name[self.walking_mode], "(press SPACEBAR + 1/2/3 to mormal/global/moveto)")
+        else:
+            print()
         print("_________")
         print()
         if self.mode == STAND:
@@ -473,7 +515,7 @@ def main_loop():
 
         # check time to ensure the thread stays at a consistent running loop
         loop_elapsed_time = time.perf_counter() - loop_start_time
-        if loop_elapsed_time > loop_duration * 1.5:
+        if loop_elapsed_time > loop_duration2:
             cprint("Delayed " + str(1e3 * (loop_elapsed_time - loop_duration))[0:5] + " ms", 'yellow')
         elif loop_elapsed_time < loop_duration:
             # if HARDWARE:
@@ -491,13 +533,15 @@ if __name__ == '__main__':
     Themis = RDS.RobotDataManager()
 
     # Control Frequency
-    loop_freq     = 20  # run     at 20 Hz
-    display_freq  = 10  # display at 10 Hz
-    loop_duration = 1 / loop_freq
+    loop_frequency = 20  # run     at 20 Hz
+    loop_duration  = 1 / loop_frequency
+    loop_duration2 = loop_duration * 1.5
+
+    display_frequency = 10  # display at 10 Hz
 
     # User Command Input Setup
     ctrl = 'gamepad' if GAMEPAD else 'keyboard'
-    uc = UserCommand(robot=Themis, controller=ctrl, display_frequency=display_freq)
+    uc = UserCommand(robot=Themis, controller=ctrl, display_frequency=display_frequency)
     
     try:
         main_loop()

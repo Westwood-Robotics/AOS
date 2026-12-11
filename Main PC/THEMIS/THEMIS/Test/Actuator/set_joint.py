@@ -3,9 +3,9 @@ __author__    = "Westwood Robotics Corporation"
 __email__     = "info@westwoodrobotics.io"
 __copyright__ = "Copyright 2026 Westwood Robotics Corporation"
 __date__      = "September 12, 2023"
-__update__    = "August 25, 2025"
+__update__    = "September 11, 2026"
 __project__   = "AOS"
-__version__   = "0.2.4"
+__version__   = "0.4.0"
 __status__    = "Production"
 
 '''
@@ -18,7 +18,7 @@ import Setting.robot_data as RDS
 from collections import defaultdict
 from Setting.Macros.bear_macros import *
 from Setting.Macros.model_macros import *
-from Play.Manipulation.manipulation_macros import *
+# from Play.Manipulation.manipulation_macros import *
 
 
 def move_to_goal_joint_positions(robot, npt, dt,
@@ -178,5 +178,5 @@ if __name__ == '__main__':
 
     # Themis.disable_dxls(chains=HAND_CHAIN_LIST)
 
-    move_to_goal_joint_positions(Themis, Ns, Td,
-                                 left_hand_goal_positions=NOMINAL_HAND_POSE[IDLE][LEFT])
+    # move_to_goal_joint_positions(Themis, Ns, Td,
+    #                              left_hand_goal_positions=NOMINAL_HAND_POSE[IDLE][LEFT])
