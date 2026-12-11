@@ -19,7 +19,7 @@ import numpy as np
 from termcolor import cprint
 import Setting.robot_data as RDS
 import Startup.memory_manager as MM
-from Setting.Macros.dxl_macros import *
+from Setting.Macros.fts_macros import *
 from Setting.Macros.bear_macros import *
 from Setting.Macros.model_macros import *
 from Play.Others.action_commands_t import *
@@ -44,7 +44,7 @@ def main_loop():
 
     # --- Publish frequency: critical=3s, warning/overheat/normal=5s ---
     freq_critical     = 3.0   # [s]  stage 2 critical battery
-    freq_normal       = 60.0   # [s]  stage 1 warning / overheat / normal
+    freq_normal       = 60.0  # [s]  stage 1 warning / overheat / normal
     last_publish_time = 0.0
 
     while True:
@@ -60,14 +60,14 @@ def main_loop():
         
         Themis.update_battery_states()
         Themis.update_bear_states(chains=ROBOT_CHAIN_LIST)
-        Themis.update_dxl_states(chains=ROBOT_DXL_ID_LIST) 
+        Themis.update_fts_states(chains=ROBOT_FTS_ID_LIST) 
 
         battery_voltage   = Themis.battery['battery_voltages'] # [V]  1~2x battery
         bear_temperatures = np.array([Themis.bear_temperature[i] for i in ROBOT_BEAR_ID_LIST])  # [°C]
-        dxl_temperatures  = np.array([Themis.dxl_temperature [i] for i in ROBOT_DXL_ID_LIST])   # [°C]
+        fts_temperatures  = np.array([Themis.fts_temperature [i] for i in ROBOT_FTS_ID_LIST])   # [°C]
         
         print(f"bear_temperatures:{bear_temperatures}")
-        print(f"dxl_temperatures:{dxl_temperatures}")
+        print(f"dxl_temperatures:{fts_temperatures}")
         print(f"battery_voltage:{battery_voltage}")
         
         max_voltage = float(np.max(np.clip(battery_voltage, 21.0, 33))) # only the battery with the highest voltage participates in the alarm
@@ -76,7 +76,7 @@ def main_loop():
             data = -2       # critical low battery, always on
         elif power and max_voltage <= safety_vol_first and max_voltage > 21.0:
             data = -1       # low battery warning, can be disabled via WARNING_POWER
-        elif np.any(bear_temperatures >= safety_temp) or np.any(dxl_temperatures >= safety_temp):
+        elif np.any(bear_temperatures >= safety_temp) or np.any(fts_temperatures >= safety_temp):
             data = -3       # motor overheat
         else:
             time.sleep(0.1)

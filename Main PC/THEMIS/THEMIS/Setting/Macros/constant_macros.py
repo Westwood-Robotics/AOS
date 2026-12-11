@@ -51,8 +51,8 @@ LEG_L_BEAR_PORT = '/dev/serial/by-id/usb-Westwood_Robotics_USB2BEAR_Boosted_UB00
 ARM_R_BEAR_PORT = '/dev/serial/by-id/usb-Westwood_Robotics_USB2BEAR_Boosted_UB0003-if00-port0'
 ARM_L_BEAR_PORT = '/dev/serial/by-id/usb-Westwood_Robotics_USB2BEAR_Boosted_UB0004-if00-port0'
 HEAD_BEAR_PORT  = '/dev/serial/by-id/usb-Westwood_Robotics_USB2BEAR_Boosted_UB0005-if00-port0'
-HAND_R_DXL_PORT = '/dev/serial/by-id/usb-FTDI_FT232R_USB_UART_EN-R-if00-port0'
-HAND_L_DXL_PORT = '/dev/serial/by-id/usb-FTDI_FT232R_USB_UART_EN-L-if00-port0'
+HAND_R_FTS_PORT = '/dev/serial/by-id/usb-FTDI_FT232R_USB_UART_EN-R-if00-port0'
+HAND_L_FTS_PORT = '/dev/serial/by-id/usb-FTDI_FT232R_USB_UART_EN-L-if00-port0'
 IMU_PORT        = '/dev/ttyACM0'
 BATTERY_PORT    = '/dev/ttyACM1'
 PICO_PORT       = '/dev/ttyACM2'
@@ -65,7 +65,7 @@ for p in list(serial.tools.list_ports.comports()):
         PICO_PORT = p.device
 
 BEAR_BAUDRATE    = 8000000
-DXL_BAUDRATE     = 2000000
+FTS_BAUDRATE     = 1000000
 BATTERY_BAUDRATE = 115200
 PICO_BAUDRATE    = 115200
 IMU_BAUDRATE     = 115200

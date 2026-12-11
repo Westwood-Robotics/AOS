@@ -176,7 +176,7 @@ if __name__ == '__main__':
 
     # time.sleep(1)
 
-    # Themis.disable_dxls(chains=HAND_CHAIN_LIST)
+    # Themis.disable_ftss(chains=HAND_CHAIN_LIST)
 
     # move_to_goal_joint_positions(Themis, Ns, Td,
     #                              left_hand_goal_positions=NOMINAL_HAND_POSE[IDLE][LEFT])

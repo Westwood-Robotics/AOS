@@ -15,7 +15,7 @@ Get joint states
 import time
 import Setting.robot_data as RDS
 from termcolor import cprint
-from Setting.Macros.dxl_macros import *
+from Setting.Macros.fts_macros import *
 from Setting.Macros.bear_macros import *
 from Setting.Macros.model_macros import *
 
@@ -45,19 +45,19 @@ if __name__ == '__main__':
         val1 = Themis.bear_temperature
         val2 = ROBOT_BEAR_ID_LIST
         val3 = Themis.dxl_temperature
-        val4 = ROBOT_DXL_ID_LIST
+        val4 = ROBOT_FTS_ID_LIST
         f = "{:+.2f}"
     elif option == 'voltage':
         val1 = Themis.bear_voltage
         val2 = ROBOT_BEAR_ID_LIST
         val3 = Themis.dxl_voltage
-        val4 = ROBOT_DXL_ID_LIST
+        val4 = ROBOT_FTS_ID_LIST
         f = "{:+.2f}"
     elif option == 'error':
         val1 = Themis.bear_error
         val2 = ROBOT_BEAR_ID_LIST
         val3 = Themis.dxl_error
-        val4 = ROBOT_DXL_ID_LIST
+        val4 = ROBOT_FTS_ID_LIST
         f = "{:.0f}"
     else:
         cprint("ERROR INPUT!", 'red')
@@ -66,7 +66,7 @@ if __name__ == '__main__':
     while True:
         Themis.update_joint_states(chains=ROBOT_CHAIN_LIST)
         Themis.update_bear_states(chains=ROBOT_LIMB_CHAIN_LIST)
-        Themis.update_dxl_states(chains=HAND_CHAIN_LIST)
+        Themis.update_fts_states(chains=HAND_CHAIN_LIST)
         
         print("      Head: " + (f + (" / " + f) * 1).format(val1[val2[26]],
                                                             val1[val2[27]]))

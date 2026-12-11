@@ -26,8 +26,8 @@ THREAD_STATE.add_block(name='bear_left_leg',  data=np.zeros(1))
 THREAD_STATE.add_block(name='bear_right_arm', data=np.zeros(1))
 THREAD_STATE.add_block(name='bear_left_arm',  data=np.zeros(1))
 THREAD_STATE.add_block(name='bear_head',      data=np.zeros(1))
-THREAD_STATE.add_block(name='dxl_right_hand', data=np.zeros(1))
-THREAD_STATE.add_block(name='dxl_left_hand',  data=np.zeros(1))
+THREAD_STATE.add_block(name='fts_right_hand', data=np.zeros(1))
+THREAD_STATE.add_block(name='fts_left_hand',  data=np.zeros(1))
 THREAD_STATE.add_block(name='sense',          data=np.zeros(1))
 THREAD_STATE.add_block(name='estimation',     data=np.zeros(1))
 THREAD_STATE.add_block(name='control',        data=np.zeros(1))
@@ -51,8 +51,8 @@ THREAD_COMMAND.add_block(name='bear_left_leg',  data=np.zeros(1))
 THREAD_COMMAND.add_block(name='bear_right_arm', data=np.zeros(1))
 THREAD_COMMAND.add_block(name='bear_left_arm',  data=np.zeros(1))
 THREAD_COMMAND.add_block(name='bear_head',      data=np.zeros(1))
-THREAD_COMMAND.add_block(name='dxl_right_hand', data=np.zeros(1))
-THREAD_COMMAND.add_block(name='dxl_left_hand',  data=np.zeros(1))
+THREAD_COMMAND.add_block(name='fts_right_hand', data=np.zeros(1))
+THREAD_COMMAND.add_block(name='fts_left_hand',  data=np.zeros(1))
 THREAD_COMMAND.add_block(name='sense',          data=np.zeros(1))
 THREAD_COMMAND.add_block(name='estimation',     data=np.zeros(1))
 THREAD_COMMAND.add_block(name='control',        data=np.zeros(1))
@@ -316,16 +316,16 @@ HEAD_JOINT_COMMAND.add_block(name='bear_proportional_gains', data=np.zeros(2))
 HEAD_JOINT_COMMAND.add_block(name='bear_derivative_gains',   data=np.zeros(2))
 
 
-# Right Hand DXL State
-RIGHT_HAND_DXL_STATE = shared_memory_manager.SharedMemoryManager(robot_name='THEMIS', seg_name='RIGHT_HAND_DXL_STATE', init=False)
-RIGHT_HAND_DXL_STATE.add_block(name='timestamp', data=np.zeros(1))
+# Right Hand FTS State
+RIGHT_HAND_FTS_STATE = shared_memory_manager.SharedMemoryManager(robot_name='THEMIS', seg_name='RIGHT_HAND_FTS_STATE', init=False)
+RIGHT_HAND_FTS_STATE.add_block(name='timestamp', data=np.zeros(1))
 
-RIGHT_HAND_DXL_STATE.add_block(name='dxl_positions',    data=np.zeros(7))
-RIGHT_HAND_DXL_STATE.add_block(name='dxl_velocities',   data=np.zeros(7))
-RIGHT_HAND_DXL_STATE.add_block(name='dxl_currents',     data=np.zeros(7))
-RIGHT_HAND_DXL_STATE.add_block(name='dxl_temperatures', data=np.zeros(7))
-RIGHT_HAND_DXL_STATE.add_block(name='dxl_voltages',     data=np.zeros(7))
-RIGHT_HAND_DXL_STATE.add_block(name='dxl_errors',       data=np.zeros(7))
+RIGHT_HAND_FTS_STATE.add_block(name='fts_positions',    data=np.zeros(7))
+RIGHT_HAND_FTS_STATE.add_block(name='fts_velocities',   data=np.zeros(7))
+RIGHT_HAND_FTS_STATE.add_block(name='fts_currents',     data=np.zeros(7))
+RIGHT_HAND_FTS_STATE.add_block(name='fts_temperatures', data=np.zeros(7))
+RIGHT_HAND_FTS_STATE.add_block(name='fts_voltages',     data=np.zeros(7))
+RIGHT_HAND_FTS_STATE.add_block(name='fts_errors',       data=np.zeros(7))
 
 # Right Hand Joint State
 RIGHT_HAND_JOINT_STATE = shared_memory_manager.SharedMemoryManager(robot_name='THEMIS', seg_name='RIGHT_HAND_JOINT_STATE', init=False)
@@ -342,22 +342,22 @@ RIGHT_HAND_JOINT_COMMAND.add_block(name='timestamp', data=np.zeros(1))
 RIGHT_HAND_JOINT_COMMAND.add_block(name='goal_joint_positions',   data=np.zeros(7))
 RIGHT_HAND_JOINT_COMMAND.add_block(name='goal_joint_velocities',  data=np.zeros(7))
 RIGHT_HAND_JOINT_COMMAND.add_block(name='goal_joint_torques',     data=np.zeros(7))
-RIGHT_HAND_JOINT_COMMAND.add_block(name='dxl_enable_statuses',    data=np.zeros(7))
-RIGHT_HAND_JOINT_COMMAND.add_block(name='dxl_operating_modes',    data=np.array([5]*7))
-RIGHT_HAND_JOINT_COMMAND.add_block(name='dxl_proportional_gains', data=np.array([1000]*7))
-RIGHT_HAND_JOINT_COMMAND.add_block(name='dxl_derivative_gains',   data=np.zeros(7))
+RIGHT_HAND_JOINT_COMMAND.add_block(name='fts_enable_statuses',    data=np.zeros(7))
+RIGHT_HAND_JOINT_COMMAND.add_block(name='fts_operating_modes',    data=np.array([0]*7))
+RIGHT_HAND_JOINT_COMMAND.add_block(name='fts_proportional_gains', data=np.array([100]*7))
+RIGHT_HAND_JOINT_COMMAND.add_block(name='fts_derivative_gains',   data=np.array([40]*7))
 
 
-# Left Hand DXL State
-LEFT_HAND_DXL_STATE = shared_memory_manager.SharedMemoryManager(robot_name='THEMIS', seg_name='LEFT_HAND_DXL_STATE', init=False)
-LEFT_HAND_DXL_STATE.add_block(name='timestamp', data=np.zeros(1))
+# Left Hand FTS State
+LEFT_HAND_FTS_STATE = shared_memory_manager.SharedMemoryManager(robot_name='THEMIS', seg_name='LEFT_HAND_FTS_STATE', init=False)
+LEFT_HAND_FTS_STATE.add_block(name='timestamp', data=np.zeros(1))
 
-LEFT_HAND_DXL_STATE.add_block(name='dxl_positions',    data=np.zeros(7))
-LEFT_HAND_DXL_STATE.add_block(name='dxl_velocities',   data=np.zeros(7))
-LEFT_HAND_DXL_STATE.add_block(name='dxl_currents',     data=np.zeros(7))
-LEFT_HAND_DXL_STATE.add_block(name='dxl_temperatures', data=np.zeros(7))
-LEFT_HAND_DXL_STATE.add_block(name='dxl_voltages',     data=np.zeros(7))
-LEFT_HAND_DXL_STATE.add_block(name='dxl_errors',       data=np.zeros(7))
+LEFT_HAND_FTS_STATE.add_block(name='fts_positions',    data=np.zeros(7))
+LEFT_HAND_FTS_STATE.add_block(name='fts_velocities',   data=np.zeros(7))
+LEFT_HAND_FTS_STATE.add_block(name='fts_currents',     data=np.zeros(7))
+LEFT_HAND_FTS_STATE.add_block(name='fts_temperatures', data=np.zeros(7))
+LEFT_HAND_FTS_STATE.add_block(name='fts_voltages',     data=np.zeros(7))
+LEFT_HAND_FTS_STATE.add_block(name='fts_errors',       data=np.zeros(7))
 
 # Left Hand Joint State
 LEFT_HAND_JOINT_STATE = shared_memory_manager.SharedMemoryManager(robot_name='THEMIS', seg_name='LEFT_HAND_JOINT_STATE', init=False)
@@ -374,10 +374,10 @@ LEFT_HAND_JOINT_COMMAND.add_block(name='timestamp', data=np.zeros(1))
 LEFT_HAND_JOINT_COMMAND.add_block(name='goal_joint_positions',   data=np.zeros(7))
 LEFT_HAND_JOINT_COMMAND.add_block(name='goal_joint_velocities',  data=np.zeros(7))
 LEFT_HAND_JOINT_COMMAND.add_block(name='goal_joint_torques',     data=np.zeros(7))
-LEFT_HAND_JOINT_COMMAND.add_block(name='dxl_enable_statuses',    data=np.zeros(7))
-LEFT_HAND_JOINT_COMMAND.add_block(name='dxl_operating_modes',    data=np.array([5]*7))
-LEFT_HAND_JOINT_COMMAND.add_block(name='dxl_proportional_gains', data=np.array([1000]*7))
-LEFT_HAND_JOINT_COMMAND.add_block(name='dxl_derivative_gains',   data=np.zeros(7))
+LEFT_HAND_JOINT_COMMAND.add_block(name='fts_enable_statuses',    data=np.zeros(7))
+LEFT_HAND_JOINT_COMMAND.add_block(name='fts_operating_modes',    data=np.array([0]*7))
+LEFT_HAND_JOINT_COMMAND.add_block(name='fts_proportional_gains', data=np.array([100]*7))
+LEFT_HAND_JOINT_COMMAND.add_block(name='fts_derivative_gains',   data=np.array([40]*7))
 
 
 # Base State
@@ -740,8 +740,8 @@ MEMORY_SEGMENT_LIST = [THREAD_STATE, THREAD_COMMAND, SIMULATION_STATE, SENSE_STA
                        RIGHT_ARM_BEAR_STATE, RIGHT_ARM_JOINT_STATE, RIGHT_ARM_JOINT_COMMAND,
                        LEFT_ARM_BEAR_STATE, LEFT_ARM_JOINT_STATE, LEFT_ARM_JOINT_COMMAND,
                        HEAD_BEAR_STATE, HEAD_JOINT_STATE, HEAD_JOINT_COMMAND,
-                       RIGHT_HAND_DXL_STATE, RIGHT_HAND_JOINT_STATE, RIGHT_HAND_JOINT_COMMAND,
-                       LEFT_HAND_DXL_STATE, LEFT_HAND_JOINT_STATE, LEFT_HAND_JOINT_COMMAND,
+                       RIGHT_HAND_FTS_STATE, RIGHT_HAND_JOINT_STATE, RIGHT_HAND_JOINT_COMMAND,
+                       LEFT_HAND_FTS_STATE, LEFT_HAND_JOINT_STATE, LEFT_HAND_JOINT_COMMAND,
                        BASE_STATE, COM_STATE, RIGHT_FOOT_STATE, LEFT_FOOT_STATE, RIGHT_ANKLE_STATE, LEFT_ANKLE_STATE, RIGHT_HAND_STATE, LEFT_HAND_STATE, HEAD_STATE, HEAD_CAMERA_STATE,
                        LOCOMOTION_STATUS, LOCOMOTION_PLAN, LOCOMOTION_REFERENCE, LOCOMOTION_COMMAND,
                        MANIPULATION_REFERENCE, MANIPULATION_COMMAND, GRASP_STATUS, GRASP_COMMAND,
@@ -782,11 +782,11 @@ def init():
     HEAD_JOINT_STATE.initialize         = True
     HEAD_JOINT_COMMAND.initialize       = True
     
-    RIGHT_HAND_DXL_STATE.initialize     = True
+    RIGHT_HAND_FTS_STATE.initialize     = True
     RIGHT_HAND_JOINT_STATE.initialize   = True
     RIGHT_HAND_JOINT_COMMAND.initialize = True
     
-    LEFT_HAND_DXL_STATE.initialize      = True
+    LEFT_HAND_FTS_STATE.initialize      = True
     LEFT_HAND_JOINT_STATE.initialize    = True
     LEFT_HAND_JOINT_COMMAND.initialize  = True
 
@@ -856,11 +856,11 @@ def connect():
     HEAD_JOINT_STATE.connect_segment()
     HEAD_JOINT_COMMAND.connect_segment()
     
-    RIGHT_HAND_DXL_STATE.connect_segment()
+    RIGHT_HAND_FTS_STATE.connect_segment()
     RIGHT_HAND_JOINT_STATE.connect_segment()
     RIGHT_HAND_JOINT_COMMAND.connect_segment()
     
-    LEFT_HAND_DXL_STATE.connect_segment()
+    LEFT_HAND_FTS_STATE.connect_segment()
     LEFT_HAND_JOINT_STATE.connect_segment()
     LEFT_HAND_JOINT_COMMAND.connect_segment()
     

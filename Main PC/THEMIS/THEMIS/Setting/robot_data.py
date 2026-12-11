@@ -20,7 +20,7 @@ import Library.ROBOT_MODEL.THEMIS_kinematics as KIN
 from Play.config import *
 from termcolor import cprint
 from collections import defaultdict
-from Setting.Macros.dxl_macros import *
+from Setting.Macros.fts_macros import *
 from Setting.Macros.bear_macros import *
 from Setting.Macros.model_macros import *
 from Setting.Macros.locomotion_macros import *
@@ -40,9 +40,9 @@ class BEAR_ERROR(Exception):
     pass
 
 
-class DXL_ERROR(Exception):
+class FTS_ERROR(Exception):
     """
-    Raised when DXL in error
+    Raised when FTS in error
     """
     pass
 
@@ -103,25 +103,25 @@ class RobotDataManager:
         self.bear_enable_status = {'disable': 0, 'enable': 1, 'error': 2, 'damping': 3}
         self.bear_operating_mode = {'torque': 0, 'velocity': 1, 'position': 2, 'force': 3}
 
-        # DXL info
-        self.dxl_position       = defaultdict(int)
-        self.dxl_velocity       = defaultdict(int)
-        self.dxl_current        = defaultdict(int)
-        self.dxl_enable_status  = defaultdict(int)
-        self.dxl_operating_mode = defaultdict(int)
-        self.dxl_error          = defaultdict(int)
+        # FTS info
+        self.fts_position       = defaultdict(int)
+        self.fts_velocity       = defaultdict(int)
+        self.fts_current        = defaultdict(int)
+        self.fts_enable_status  = defaultdict(int)
+        self.fts_operating_mode = defaultdict(int)
+        self.fts_error          = defaultdict(int)
 
-        self.dxl_temperature = defaultdict(int)
-        self.dxl_voltage     = defaultdict(int)
+        self.fts_temperature = defaultdict(int)
+        self.fts_voltage     = defaultdict(int)
 
-        self.dxl_proportional_gain = defaultdict(int)
-        self.dxl_derivative_gain   = defaultdict(int)
-        for dxl in ROBOT_DXL_ID_LIST:
-            self.dxl_proportional_gain[dxl] = DXL[DXL_POSITION_PID][dxl][0]
-            self.dxl_derivative_gain[dxl]   = DXL[DXL_POSITION_PID][dxl][2]
+        self.fts_proportional_gain = defaultdict(int)
+        self.fts_derivative_gain   = defaultdict(int)
+        for fts in ROBOT_FTS_ID_LIST:
+            self.fts_proportional_gain[fts] = FTS[FTS_POSITION_PD][fts][0]
+            self.fts_derivative_gain[fts]   = FTS[FTS_POSITION_PD][fts][1]
 
-        self.dxl_enable_status = {'disable': 0, 'enable': 1}
-        self.dxl_operating_mode = {'torque': 0, 'velocity': 1, 'position': 5}
+        self.fts_enable_value = {'disable': 0, 'enable': 1}
+        self.fts_mode_value   = {'position':0,'velocity': 1,'torque': 2,'pwm': 3,'position pd': 4,}
 
         # Joint info
         self.joint_position = defaultdict(int)
@@ -716,29 +716,29 @@ class RobotDataManager:
                 self.bear_voltage[bear_id]     = head_data['bear_voltages'][idx]
                 self.bear_error[bear_id]       = head_data['bear_errors'][idx]
 
-    def update_dxl_states(self, chains):
+    def update_fts_states(self, chains):
         """
-        Update DXL states from shared memory
+        Update FTS states from shared memory.
         """
         if CHAIN_HAND_R in chains:
-            right_hand_data = MM.RIGHT_HAND_DXL_STATE.get()
-            for idx, dxl_id in enumerate(HAND_R_DXL_ID_LIST):
-                self.dxl_position[dxl_id]    = right_hand_data['dxl_positions'][idx]
-                self.dxl_velocity[dxl_id]    = right_hand_data['dxl_velocities'][idx]
-                self.dxl_current[dxl_id]     = right_hand_data['dxl_currents'][idx]
-                self.dxl_temperature[dxl_id] = right_hand_data['dxl_temperatures'][idx]
-                self.dxl_voltage[dxl_id]     = right_hand_data['dxl_voltages'][idx]
-                self.dxl_error[dxl_id]       = right_hand_data['dxl_errors'][idx]
+            right_hand_data = MM.RIGHT_HAND_FTS_STATE.get()
+            for idx, fts_id in enumerate(HAND_R_FTS_ID_LIST):
+                self.fts_position[fts_id]    = right_hand_data['fts_positions'][idx]
+                self.fts_velocity[fts_id]    = right_hand_data['fts_velocities'][idx]
+                self.fts_current[fts_id]     = right_hand_data['fts_currents'][idx]
+                self.fts_temperature[fts_id] = right_hand_data['fts_temperatures'][idx]
+                self.fts_voltage[fts_id]     = right_hand_data['fts_voltages'][idx]
+                self.fts_error[fts_id]       = right_hand_data['fts_errors'][idx]
 
         if CHAIN_HAND_L in chains:
-            left_hand_data = MM.LEFT_HAND_DXL_STATE.get()
-            for idx, dxl_id in enumerate(HAND_L_DXL_ID_LIST):
-                self.dxl_position[dxl_id]    = left_hand_data['dxl_positions'][idx]
-                self.dxl_velocity[dxl_id]    = left_hand_data['dxl_velocities'][idx]
-                self.dxl_current[dxl_id]     = left_hand_data['dxl_currents'][idx]
-                self.dxl_temperature[dxl_id] = left_hand_data['dxl_temperatures'][idx]
-                self.dxl_voltage[dxl_id]     = left_hand_data['dxl_voltages'][idx]
-                self.dxl_error[dxl_id]       = left_hand_data['dxl_errors'][idx]
+            left_hand_data = MM.LEFT_HAND_FTS_STATE.get()
+            for idx, fts_id in enumerate(HAND_L_FTS_ID_LIST):
+                self.fts_position[fts_id]    = left_hand_data['fts_positions'][idx]
+                self.fts_velocity[fts_id]    = left_hand_data['fts_velocities'][idx]
+                self.fts_current[fts_id]     = left_hand_data['fts_currents'][idx]
+                self.fts_temperature[fts_id] = left_hand_data['fts_temperatures'][idx]
+                self.fts_voltage[fts_id]     = left_hand_data['fts_voltages'][idx]
+                self.fts_error[fts_id]       = left_hand_data['fts_errors'][idx]
 
     def update_joint_states(self, chains):
         """
@@ -856,20 +856,20 @@ class RobotDataManager:
             commands = {'goal_joint_positions':   np.array([self.goal_joint_position[joint_id] for joint_id in HAND_R_JOINT_ID_LIST]),
                         'goal_joint_velocities':  np.array([self.goal_joint_velocity[joint_id] for joint_id in HAND_R_JOINT_ID_LIST]),
                         'goal_joint_torques':     np.array([self.goal_joint_torque[joint_id]   for joint_id in HAND_R_JOINT_ID_LIST]),
-                        'dxl_enable_statuses':    np.array([self.dxl_enable_status[dxl_id]     for dxl_id   in HAND_R_DXL_ID_LIST]),
-                        'dxl_operating_modes':    np.array([self.dxl_operating_mode[dxl_id]    for dxl_id   in HAND_R_DXL_ID_LIST]),
-                        'dxl_proportional_gains': np.array([self.dxl_proportional_gain[dxl_id] for dxl_id   in HAND_R_DXL_ID_LIST]),
-                        'dxl_derivative_gains':   np.array([self.dxl_derivative_gain[dxl_id]   for dxl_id   in HAND_R_DXL_ID_LIST])}
+                        'fts_enable_statuses':    np.array([self.fts_enable_status[fts_id]      for fts_id in HAND_R_FTS_ID_LIST]),
+                        'fts_operating_modes':    np.array([self.fts_operating_mode[fts_id]     for fts_id in HAND_R_FTS_ID_LIST]),
+                        'fts_proportional_gains': np.array([self.fts_proportional_gain[fts_id]  for fts_id in HAND_R_FTS_ID_LIST]),
+                        'fts_derivative_gains':   np.array([self.fts_derivative_gain[fts_id]    for fts_id in HAND_R_FTS_ID_LIST])}
             MM.RIGHT_HAND_JOINT_COMMAND.set(commands)
 
         if CHAIN_HAND_L in chains:
             commands = {'goal_joint_positions':   np.array([self.goal_joint_position[joint_id] for joint_id in HAND_L_JOINT_ID_LIST]),
                         'goal_joint_velocities':  np.array([self.goal_joint_velocity[joint_id] for joint_id in HAND_L_JOINT_ID_LIST]),
                         'goal_joint_torques':     np.array([self.goal_joint_torque[joint_id]   for joint_id in HAND_L_JOINT_ID_LIST]),
-                        'dxl_enable_statuses':    np.array([self.dxl_enable_status[dxl_id]     for dxl_id   in HAND_L_DXL_ID_LIST]),
-                        'dxl_operating_modes':    np.array([self.dxl_operating_mode[dxl_id]    for dxl_id   in HAND_L_DXL_ID_LIST]),
-                        'dxl_proportional_gains': np.array([self.dxl_proportional_gain[dxl_id] for dxl_id   in HAND_L_DXL_ID_LIST]),
-                        'dxl_derivative_gains':   np.array([self.dxl_derivative_gain[dxl_id]   for dxl_id   in HAND_L_DXL_ID_LIST])}
+                        'fts_enable_statuses':    np.array([self.fts_enable_status[fts_id]      for fts_id in HAND_L_FTS_ID_LIST]),
+                        'fts_operating_modes':    np.array([self.fts_operating_mode[fts_id]     for fts_id in HAND_L_FTS_ID_LIST]),
+                        'fts_proportional_gains': np.array([self.fts_proportional_gain[fts_id]  for fts_id in HAND_L_FTS_ID_LIST]),
+                        'fts_derivative_gains':   np.array([self.fts_derivative_gain[fts_id]    for fts_id in HAND_L_FTS_ID_LIST])}
             MM.LEFT_HAND_JOINT_COMMAND.set(commands)
 
     def set_joint_commands(self, chains, enable='disable', mode='torque', reset=True):
@@ -877,7 +877,7 @@ class RobotDataManager:
         Set joint commands
         """
         bear_id_list  = []
-        dxl_id_list   = []
+        fts_id_list   = []
         # joint_id_list = []
         if CHAIN_LEG_R in chains:
             bear_id_list  += LEG_R_BEAR_ID_LIST
@@ -895,10 +895,10 @@ class RobotDataManager:
             bear_id_list  += HEAD_BEAR_ID_LIST
             # joint_id_list += HEAD_JOINT_ID_LIST
         if CHAIN_HAND_R in chains:
-            dxl_id_list   += HAND_R_DXL_ID_LIST
+            fts_id_list   += HAND_R_FTS_ID_LIST
             # joint_id_list += HAND_R_JOINT_ID_LIST
         if CHAIN_HAND_L in chains:
-            dxl_id_list   += HAND_L_DXL_ID_LIST
+            fts_id_list   += HAND_L_FTS_ID_LIST
             # joint_id_list += HAND_L_JOINT_ID_LIST
 
         if bear_id_list:
@@ -909,12 +909,12 @@ class RobotDataManager:
                 self.bear_enable_status[bear_id]  = bear_enable
                 self.bear_operating_mode[bear_id] = bear_mode
 
-        if dxl_id_list:
-            dxl_enable = self.dxl_enable_status[enable]
-            dxl_mode   = self.dxl_operating_mode[mode]
-            for dxl_id in dxl_id_list:
-                self.dxl_enable_status[dxl_id]  = dxl_enable
-                self.dxl_operating_mode[dxl_id] = dxl_mode
+        if fts_id_list:
+            fts_enable = self.fts_enable_value[enable]
+            fts_mode   = self.fts_mode_value[mode]
+            for fts_id in fts_id_list:
+                self.fts_enable_status[fts_id]  = fts_enable
+                self.fts_operating_mode[fts_id] = fts_mode
 
         # if reset:
         #     for joint_id in joint_id_list:
@@ -947,9 +947,9 @@ class RobotDataManager:
         """
         self.set_joint_commands(chains, enable='damping', mode='torque', reset=True)
 
-    def disable_dxls(self, chains):
+    def disable_ftss(self, chains):
         """
-        Set DXL enable status to 'disable'
+        Set FTS enable status to 'disable'
         """
         self.set_joint_commands(chains, enable='disable', mode='position', reset=True)
     
@@ -1177,27 +1177,27 @@ class RobotDataManager:
         #     if thread_name == 'bear_head':
         #         raise BEAR_ESTOP
 
-        # if self.thread_state['dxl_right_hand'][0] == 2:
-        #     cprint("DXL Right Hand Thread Error! Terminate Now!", 'red')
+        # if self.thread_state['fts_right_hand'][0] == 2:
+        #     cprint("FTS Right Hand Thread Error! Terminate Now!", 'red')
         #     error = True
-        #     if thread_name == 'dxl_right_hand':
+        #     if thread_name == 'fts_right_hand':
         #         raise THREAD_STOP
-        # elif self.thread_state['dxl_right_hand'][0] == 3:
-        #     cprint("DXL Right Hand Error! Terminate Now!", 'red')
+        # elif self.thread_state['fts_right_hand'][0] == 3:
+        #     cprint("FTS Right Hand Error! Terminate Now!", 'red')
         #     error = True
-        #     if thread_name == 'dxl_right_hand':
-        #         raise DXL_ERROR
+        #     if thread_name == 'fts_right_hand':
+        #         raise FTS_ERROR
             
-        # if self.thread_state['dxl_left_hand'][0] == 2:
-        #     cprint("DXL Left Hand Thread Error! Terminate Now!", 'red')
+        # if self.thread_state['fts_left_hand'][0] == 2:
+        #     cprint("FTS Left Hand Thread Error! Terminate Now!", 'red')
         #     error = True
-        #     if thread_name == 'dxl_left_hand':
+        #     if thread_name == 'fts_left_hand':
         #         raise THREAD_STOP
-        # elif self.thread_state['dxl_left_hand'][0] == 3:
-        #     cprint("DXL Left Hand Error! Terminate Now!", 'red')
+        # elif self.thread_state['fts_left_hand'][0] == 3:
+        #     cprint("FTS Left Hand Error! Terminate Now!", 'red')
         #     error = True
-        #     if thread_name == 'dxl_left_hand':
-        #         raise DXL_ERROR
+        #     if thread_name == 'fts_left_hand':
+        #         raise FTS_ERROR
             
         if self.thread_state['sense'][0] == 2:
             cprint("Sense Thread Error! Terminate Now!", 'red')

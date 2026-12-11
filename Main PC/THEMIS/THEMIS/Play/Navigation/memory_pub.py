@@ -302,8 +302,8 @@ class SharedMemoryPublisher(Node):
             'r_arm': mm.RIGHT_ARM_BEAR_STATE.get(),
             'l_leg': mm.LEFT_LEG_BEAR_STATE.get(),
             'r_leg': mm.RIGHT_LEG_BEAR_STATE.get(),
-            'left_hand': mm.LEFT_HAND_DXL_STATE.get(),
-            'right_hand': mm.RIGHT_HAND_DXL_STATE.get()
+            'left_hand': mm.LEFT_HAND_FTS_STATE.get(),
+            'right_hand': mm.RIGHT_HAND_FTS_STATE.get()
         }
 
         self.publish_thread_state(thread_data)
@@ -560,17 +560,17 @@ class SharedMemoryPublisher(Node):
 
             ba = BearArray()
 
-            ba.positions = d['dxl_positions'].tolist()
+            ba.positions = d['fts_positions'].tolist()
 
-            ba.velocities = d['dxl_velocities'].tolist()
+            ba.velocities = d['fts_velocities'].tolist()
 
-            ba.currents = d['dxl_currents'].tolist()
+            ba.currents = d['fts_currents'].tolist()
 
-            ba.temperatures = d['dxl_temperatures'].tolist()
+            ba.temperatures = d['fts_temperatures'].tolist()
 
-            ba.voltages = d['dxl_voltages'].tolist()
+            ba.voltages = d['fts_voltages'].tolist()
 
-            ba.errors = d['dxl_errors'].tolist()
+            ba.errors = d['fts_errors'].tolist()
 
             setattr(msg, msg_key, ba)
 
@@ -759,8 +759,8 @@ class SharedMemoryPublisher(Node):
             'bear_right_leg': 'bear_right_leg',
             'bear_left_arm': 'bear_left_arm',
             'bear_right_arm': 'bear_right_arm',
-            'dxl_right_hand': 'dxl_right_hand',
-            'dxl_left_hand': 'dxl_left_hand',
+            'fts_right_hand': 'fts_right_hand',
+            'fts_left_hand': 'fts_left_hand',
             'sense': 'sense',
             'estimation': 'estimation',
             'control': 'control',

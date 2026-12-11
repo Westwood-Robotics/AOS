@@ -78,11 +78,11 @@ screen -S themis -X screen -t bear_left_arm
 # create a window named 'bear_head'
 screen -S themis -X screen -t bear_head
 
-# create a window named 'dxl_right_hand'
-screen -S themis -X screen -t dxl_right_hand
+# create a window named 'fts_right_hand'
+screen -S themis -X screen -t fts_right_hand
 
-# create a window named 'dxl_left_hand'
-screen -S themis -X screen -t dxl_left_hand
+# create a window named 'fts_left_hand'
+screen -S themis -X screen -t fts_left_hand
 
 # create a window named 'sense'
 screen -S themis -X screen -t sense
